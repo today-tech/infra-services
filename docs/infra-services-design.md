@@ -46,7 +46,7 @@ POM 的 `organization.name` 与 `organization.url` 写 `INFRA Tech` 和 `https:/
 | `infra-service-remoting-micrometer` | `infra.service.remoting.micrometer` 及其子包：Remoting 协议和连接层的指标与追踪接入。 |
 | `infra-service-dynamic-config` | `infra.service.config`：动态属性及其注入，实验模块。 |
 | `infra-service-gateway` | 预留 `infra.service.gateway`；现有工程只有构建占位。 |
-| `infra-service-starter-client`、`infra-service-starter-provider` | 分别聚合调用方和提供方的依赖。无 Java 包。 |
+| `infra-starter:infra-service-starter-client`、`infra-starter:infra-service-starter-provider` | 分别聚合调用方和提供方的依赖。`infra-starter` 只做分组，不发布工件。 |
 | `infra-service-build:infra-service-gradle-plugin` | `infra.service.gradle.plugin`：面向使用者的 Gradle 插件；`infra-service-build` 只聚合构建工具。 |
 | `infra-service-samples` | 独立示例构建，使用 `infra.service.samples.*` 或示例各自的业务包，依赖发布的工件。 |
 

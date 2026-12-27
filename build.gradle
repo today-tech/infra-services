@@ -8,9 +8,9 @@ ext {
   isReleaseVersion = !isSnapshot
 
   configProjects = [project(":infra-service-bom"), project(":infra-service-dependencies")]
-  starterProjects = [project(":infra-service-starter-client"), project(":infra-service-starter-provider")]
-  buildProjects = [project(":infra-service-build")]
-  javaProjects = subprojects - configProjects - starterProjects - buildProjects
+  starterProjects = project(":infra-starter").subprojects
+  aggregateProjects = [project(":infra-service-build"), project(":infra-starter")]
+  javaProjects = subprojects - configProjects - starterProjects - aggregateProjects
   samplesProjects = subprojects.findAll { it.path.startsWith(":infra-service-samples") }
   moduleProjects = javaProjects - samplesProjects
 }

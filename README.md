@@ -218,8 +218,9 @@ TODAY INFRA Services
 ├── infra-service-remoting-micrometer
 ├── infra-service-dynamic-config
 ├── infra-service-gateway
-├── infra-service-starter-client
-├── infra-service-starter-provider
+├── infra-starter
+│   ├── infra-service-starter-client
+│   └── infra-service-starter-provider
 ├── infra-service-gradle-plugin
 └── infra-service-samples
 ```

@@ -47,5 +47,7 @@ include 'infra-service-remoting-transport-websocket'
 
 include 'infra-service-build:infra-service-gradle-plugin'
 
-include 'infra-service-starter-client'
-include 'infra-service-starter-provider'
+include 'infra-starter'
+file("${rootDir}/infra-starter").eachDirMatch(~/infra-service-starter-.+/) {
+  include "infra-starter:${it.name}"
+}
