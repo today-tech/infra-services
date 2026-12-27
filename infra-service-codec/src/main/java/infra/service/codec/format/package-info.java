@@ -15,7 +15,7 @@
  */
 
 /**
- * msgpack specification implementation
+ * MessagePack format codes, value types, extension headers, and format exceptions.
  */
 @NullMarked
 package infra.service.codec.format;

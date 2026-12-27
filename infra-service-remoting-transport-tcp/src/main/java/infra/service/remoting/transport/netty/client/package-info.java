@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 
-/** The Netty-based client transport implementations. */
+/**
+ * Netty client transport for opening TCP connections to a remoting server.
+ */
 @NullMarked
 package infra.service.remoting.transport.netty.client;
 

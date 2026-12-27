@@ -15,7 +15,7 @@
  */
 
 /**
- * Support client load-balancing in remoting Java.
+ * Client-side load balancing across pooled channels using round-robin or weighted selection.
  */
 @NullMarked
 package infra.service.remoting.lb;

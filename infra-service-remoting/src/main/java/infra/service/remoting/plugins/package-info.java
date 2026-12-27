@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 
-/** Contracts for interception of transports, connections, and requests. */
+/**
+ * Channel and connection decorators, request interceptors, and their registries.
+ */
 @NullMarked
 package infra.service.remoting.plugins;
 

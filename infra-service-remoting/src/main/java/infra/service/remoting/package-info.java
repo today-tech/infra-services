@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * Channels, connections, and payloads for exchanging requests and streams between peers.
+ */
 @NullMarked
 package infra.service.remoting;
 

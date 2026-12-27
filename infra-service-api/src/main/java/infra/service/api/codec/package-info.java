@@ -15,7 +15,7 @@
  */
 
 /**
- * serialize
+ * Serialization contracts for service method arguments, return values, and exceptions.
  */
 @NullMarked
 package infra.service.api.codec;

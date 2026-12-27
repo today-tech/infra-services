@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 
-/** Client and server transport contracts for pluggable transports. */
+/**
+ * Transport interfaces for opening client connections and accepting them on a server.
+ */
 @NullMarked
 package infra.service.remoting.transport;
 
