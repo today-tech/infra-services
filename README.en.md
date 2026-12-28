@@ -230,7 +230,7 @@ Module responsibilities remain explicit:
 - `infra-service-api` contains invocation contracts, results, Metadata, and shared encoding contracts;
 - `infra-service-client` handles caller-side proxies, requests, and invocation results;
 - `infra-service-provider` handles service exposure, method execution, and responses;
-- `infra-service-discovery` only locates instances;
+- [`infra-service-discovery`](infra-service-discovery/README.md) looks up instances in priority order or combines instances from explicitly grouped discovery sources;
 - [`infra-service-discovery-etcd`](infra-integration/etcd/infra-service-discovery-etcd/README.md) reads services and instances from etcd v3 and works alongside static discovery;
 - `infra-service-registration` only registers instances and manages their lifecycle;
 - [`infra-service-registration-etcd`](infra-integration/etcd/infra-service-registration-etcd/README.md) registers instances after the provider binds, renews leases, and withdraws instances on shutdown;

@@ -236,7 +236,7 @@ TODAY INFRA Services
 - `infra-service-client` 只处理调用方代理、请求和调用结果；
 - `infra-service-provider` 只处理服务暴露、方法执行和响应；
 - [`infra-service-micrometer`](infra-service-micrometer/README.md) 为 RPC 方法调用记录指标并传播追踪上下文；
-- `infra-service-discovery` 只负责查找实例；
+- [`infra-service-discovery`](infra-service-discovery/README.md) 支持按优先级查找实例，也可以显式合并多个发现来源的实例；
 - [`infra-service-discovery-etcd`](infra-integration/etcd/infra-service-discovery-etcd/README.md) 从 etcd v3 读取服务和实例，支持与静态发现组合；
 - `infra-service-registration` 只负责登记实例及其生命周期；
 - [`infra-service-registration-etcd`](infra-integration/etcd/infra-service-registration-etcd/README.md) 在服务监听成功后注册实例、维持租约，停机时注销；

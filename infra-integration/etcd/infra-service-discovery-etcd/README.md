@@ -66,12 +66,13 @@ etcdctl del /infra/services/user-service/node-1
 
 - 查询实例时只读取该服务目录下的直接子键。无效 JSON、地址或元数据会导致该条记录被跳过，其他有效实例仍可用。
 - 列出服务时只读取键并按服务 ID 去重，结果可能包含尚无有效实例的服务。探测最多读取一个键，空前缀范围也视为可访问。
-- 组合发现按 `order` 从小到大查询，选用首个非空实例列表。默认先查 etcd，查不到有效实例时再查静态配置。读取超时或失败时，同步方法抛出 `ServiceException`，异步方法返回的 `Future` 以该异常失败，两者都不会切换到静态配置。
+- 默认组合发现按 `order` 从小到大查询，选用首个非空实例列表。默认先查 etcd，查不到有效实例时再查静态配置。读取超时或失败时，同步方法抛出 `ServiceException`，异步方法返回的 `Future` 以该异常失败，两者都不会切换到静态配置。
+- 需要合并多个注册中心或多个 etcd 前缀的实例时，可以将对应的客户端放入 [`AggregatingDiscoveryClient`](../../../infra-service-discovery/README.md)，把静态配置留在组外作为兜底。
 - 默认 RPC 客户端首次创建服务连接池时调用 `instances(serviceId)`，之后默认每 10 秒刷新一次。上次查询尚未完成时跳过本次刷新。读取失败或发现客户端取消查询时，保留上一次成功的列表并在下一周期重试；成功读到空列表且没有其他来源时移除旧实例。
 
 ## 验证
 
-在仓库根目录运行 `./gradlew :infra-service-discovery-etcd:test --console=plain`。默认跳过需要真实 etcd 的测试。提供一个允许读写的本地测试集群后，以下命令会额外验证实例增删、组合发现和通过发现地址完成 TCP 请求响应：
+在仓库根目录运行 `./gradlew :infra-service-discovery-etcd:test --console=plain`。默认跳过需要真实 etcd 的测试。提供一个允许读写的本地测试集群后，以下命令会额外验证实例增删、跨前缀聚合去重、静态地址兜底和通过发现地址完成 TCP 请求响应：
 
 ```sh
 INFRA_TEST_ETCD_ENDPOINT=http://127.0.0.1:2379 \

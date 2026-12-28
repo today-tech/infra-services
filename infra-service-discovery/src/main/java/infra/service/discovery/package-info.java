@@ -16,7 +16,9 @@
 
 /**
  * Discovery clients for listing service IDs and looking up service instances.
- * The composite client returns the first non-empty instance list in client order.
+ * {@link infra.service.discovery.CompositeDiscoveryClient} selects the first non-empty
+ * instance list. {@link infra.service.discovery.AggregatingDiscoveryClient} combines
+ * all sources in client order and removes duplicate addresses.
  */
 @NullMarked
 package infra.service.discovery;

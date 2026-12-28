@@ -38,6 +38,7 @@ import infra.util.concurrent.Future;
  *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @see CompositeDiscoveryClient
+ * @see AggregatingDiscoveryClient
  * @since 1.0
  */
 public interface DiscoveryClient extends Descriptive, Ordered {
