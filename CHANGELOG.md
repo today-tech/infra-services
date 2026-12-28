@@ -1,5 +1,3 @@
-# TODAY Rpc CHANGE LOG
-
-A Java library for Remote Procedure Call.
+# TODAY INFRA Services CHANGELOG
 
 
