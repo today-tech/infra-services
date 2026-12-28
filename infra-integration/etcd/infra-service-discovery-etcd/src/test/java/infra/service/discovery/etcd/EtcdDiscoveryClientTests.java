@@ -19,7 +19,10 @@ package infra.service.discovery.etcd;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import com.google.protobuf.ByteString;
@@ -40,6 +43,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -80,6 +84,21 @@ class EtcdDiscoveryClientTests {
   }
 
   @Test
+  void instancesReturnsBeforeTheResponseAndObservingItDoesNotRepeatTheRead() throws Exception {
+    var pending = new CompletableFuture<GetResponse>();
+    var key = ByteSequence.from("/infra/services/orders/", UTF_8);
+    when(kv.get(eq(key), any(GetOption.class))).thenReturn(pending);
+
+    var result = discovery().instances("orders");
+    assertThat(result.isDone()).isFalse();
+    pending.complete(response("/infra/services/orders/node", "{\"host\":\"localhost\",\"port\":8080}").join());
+    var instances = result.get(5, TimeUnit.SECONDS);
+    assertThat(instances).singleElement().satisfies(instance -> assertThat(instance.getInstanceId()).isEqualTo("node"));
+    assertThat(result.getNow()).isSameAs(instances);
+    verify(kv).get(eq(key), any(GetOption.class));
+  }
+
+  @Test
   void ignoresBrokenInstancesAndNestedKeysWithoutLosingValidSiblings() {
     String prefix = "/infra/services/orders/";
     String valid = "{\"host\":\"localhost\",\"port\":8080}";
@@ -96,7 +115,7 @@ class EtcdDiscoveryClientTests {
   }
 
   @Test
-  void listsDistinctServicesFromKeysAndProbesWithABoundedRead() {
+  void listsDistinctServicesFromKeysAndProbesWithABoundedRead() throws Exception {
     var prefix = ByteSequence.from("/infra/services/", UTF_8);
     when(kv.get(eq(prefix), argThat(option -> option.isPrefix() && option.isKeysOnly() && option.getLimit() == 0)))
             .thenReturn(response("/infra/services/user/1", "", "/infra/services/user/2", "",
@@ -108,7 +127,9 @@ class EtcdDiscoveryClientTests {
 
     var discovery = discovery();
     assertThat(discovery.getServices()).containsExactly("user", "orders", "orders-v2");
-    discovery.probe();
+    assertThat(discovery.services().get(5, TimeUnit.SECONDS)).containsExactly("user", "orders", "orders-v2");
+    discovery.probeNow();
+    assertThat(discovery.probe().get(5, TimeUnit.SECONDS)).isNull();
   }
 
   @Test
@@ -116,6 +137,7 @@ class EtcdDiscoveryClientTests {
     var discovery = discovery();
     assertThatIllegalArgumentException().isThrownBy(() -> discovery.getInstances(" "));
     assertThatIllegalArgumentException().isThrownBy(() -> discovery.getInstances("users/other"));
+    assertThatIllegalArgumentException().isThrownBy(() -> discovery.instances("users/other"));
     properties.setTimeout(Duration.ZERO);
     assertThatIllegalArgumentException().isThrownBy(this::discovery);
     properties.setTimeout(Duration.ofSeconds(1));
@@ -131,7 +153,44 @@ class EtcdDiscoveryClientTests {
     var discovery = discovery();
     assertThatExceptionOfType(ServiceException.class).isThrownBy(() -> discovery.getInstances("user"))
             .withCause(failure);
-    assertThatExceptionOfType(ServiceException.class).isThrownBy(discovery::probe).withCause(failure);
+    assertThatExceptionOfType(ServiceException.class).isThrownBy(discovery::probeNow).withCause(failure);
+  }
+
+  @Test
+  void asynchronousLookupsReportBothRequestAndResponseFailures() throws Exception {
+    var failure = new IllegalStateException("unavailable");
+    when(kv.get(any(), any())).thenReturn(CompletableFuture.failedFuture(new CompletionException(failure)))
+            .thenThrow(failure);
+    var discovery = discovery();
+    var instances = discovery.instances("user");
+    var probe = discovery.probe();
+
+    assertThat(instances.await(5, TimeUnit.SECONDS)).isTrue();
+    assertThat(instances.getCause()).isInstanceOf(ServiceException.class).hasCause(failure);
+    assertThat(probe.await(5, TimeUnit.SECONDS)).isTrue();
+    assertThat(probe.getCause()).isInstanceOf(ServiceException.class).hasCause(failure);
+  }
+
+  @Test
+  void asynchronousTimeoutFailsTheLookupAndCancelsTheRead() throws Exception {
+    var pending = new CompletableFuture<GetResponse>();
+    when(kv.get(any(), any())).thenReturn(pending);
+    properties.setTimeout(Duration.ofMillis(10));
+
+    var services = discovery().services();
+    assertThat(services.await(5, TimeUnit.SECONDS)).isTrue();
+    assertThat(services.getCause()).isInstanceOf(ServiceException.class).hasCauseInstanceOf(TimeoutException.class);
+    assertThatExceptionOfType(CancellationException.class).isThrownBy(() -> pending.get(5, TimeUnit.SECONDS));
+  }
+
+  @Test
+  void cancellingTheLookupCancelsTheJetcdFuture() {
+    var pending = new CompletableFuture<GetResponse>();
+    when(kv.get(any(), any())).thenReturn(pending);
+
+    var instances = discovery().instances("orders");
+    assertThat(instances.cancel()).isTrue();
+    assertThatExceptionOfType(CancellationException.class).isThrownBy(() -> pending.get(5, TimeUnit.SECONDS));
   }
 
   @Test
@@ -151,7 +210,7 @@ class EtcdDiscoveryClientTests {
     var discovery = discovery();
     Thread.currentThread().interrupt();
     try {
-      assertThatExceptionOfType(ServiceException.class).isThrownBy(discovery::probe)
+      assertThatExceptionOfType(ServiceException.class).isThrownBy(discovery::probeNow)
               .withCauseInstanceOf(InterruptedException.class);
       assertThat(Thread.currentThread().isInterrupted()).isTrue();
       assertThat(pending).isCancelled();

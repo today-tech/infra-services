@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -31,6 +32,7 @@ import infra.service.core.ServiceInstance;
 import infra.service.discovery.DiscoveryClient;
 import infra.service.etcd.EtcdServiceInstances;
 import infra.util.Assert;
+import infra.util.concurrent.Future;
 import io.etcd.jetcd.ByteSequence;
 import io.etcd.jetcd.Client;
 import io.etcd.jetcd.KeyValue;
@@ -41,8 +43,11 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
  * Reads {@code <prefix>/<serviceId>/<instanceId>} keys from etcd v3. Each
- * lookup waits for one prefix read on the calling thread. An empty range
- * yields an empty list; a failed read raises a {@link ServiceException}.
+ * lookup issues one prefix read. Asynchronous lookups adapt the jetcd future
+ * without blocking a thread while waiting for the response. Timeout and
+ * cancellation request cancellation of the jetcd future; the underlying gRPC
+ * call may continue until its deadline.
+ * <p>An empty range yields an empty list; a failed read raises a {@link ServiceException}.
  * The caller owns the supplied jetcd client and must close it after use.
  *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
@@ -89,8 +94,18 @@ public final class EtcdDiscoveryClient implements DiscoveryClient {
   @Override
   public List<ServiceInstance> getInstances(String serviceId) {
     String directory = prefix + EtcdServiceInstances.segment(serviceId) + "/";
+    return decodeInstances(serviceId, directory, readNow(directory, INSTANCES));
+  }
+
+  @Override
+  public Future<List<ServiceInstance>> instances(String serviceId) {
+    String directory = prefix + EtcdServiceInstances.segment(serviceId) + "/";
+    return read(directory, INSTANCES).map(entries -> decodeInstances(serviceId, directory, entries));
+  }
+
+  private static List<ServiceInstance> decodeInstances(String serviceId, String directory, List<KeyValue> entries) {
     var instances = new ArrayList<ServiceInstance>();
-    for (KeyValue entry : read(directory, INSTANCES)) {
+    for (KeyValue entry : entries) {
       String key = entry.getKey().toString(UTF_8);
       if (!key.startsWith(directory)) {
         continue;
@@ -111,8 +126,17 @@ public final class EtcdDiscoveryClient implements DiscoveryClient {
 
   @Override
   public List<String> getServices() {
+    return decodeServices(readNow(prefix, SERVICES));
+  }
+
+  @Override
+  public Future<List<String>> services() {
+    return read(prefix, SERVICES).map(this::decodeServices);
+  }
+
+  private List<String> decodeServices(List<KeyValue> entries) {
     var services = new LinkedHashSet<String>();
-    for (KeyValue entry : read(prefix, SERVICES)) {
+    for (KeyValue entry : entries) {
       String key = entry.getKey().toString(UTF_8);
       if (!key.startsWith(prefix)) {
         continue;
@@ -126,34 +150,61 @@ public final class EtcdDiscoveryClient implements DiscoveryClient {
   }
 
   @Override
-  public void probe() {
-    read(prefix, PROBE);
+  public void probeNow() {
+    readNow(prefix, PROBE);
   }
 
-  private List<KeyValue> read(String directory, GetOption option) {
-    CompletableFuture<GetResponse> response = null;
+  @Override
+  public Future<Void> probe() {
+    return read(prefix, PROBE).mapNull();
+  }
+
+  private CompletableFuture<GetResponse> request(String directory, GetOption option) {
     try {
-      response = client.getKVClient().get(ByteSequence.from(directory, UTF_8), option);
+      return client.getKVClient().get(ByteSequence.from(directory, UTF_8), option);
+    }
+    catch (RuntimeException ex) {
+      return CompletableFuture.failedFuture(ex);
+    }
+  }
+
+  private Future<List<KeyValue>> read(String directory, GetOption option) {
+    return Future.fromCompletionStage(request(directory, option))
+            .timeout(timeoutMillis, TimeUnit.MILLISECONDS)
+            .map(GetResponse::getKvs)
+            .onErrorMap(this::readFailure);
+  }
+
+  private List<KeyValue> readNow(String directory, GetOption option) {
+    var response = request(directory, option);
+    try {
       return response.get(timeoutMillis, TimeUnit.MILLISECONDS).getKvs();
     }
     catch (InterruptedException ex) {
       Thread.currentThread().interrupt();
       throw new ServiceException("Interrupted while reading etcd discovery keys", ex);
     }
-    catch (TimeoutException ex) {
-      throw new ServiceException("etcd discovery timed out after " + timeoutMillis + "ms", ex);
-    }
     catch (ExecutionException ex) {
-      throw new ServiceException("Failed to read etcd discovery keys", ex.getCause());
+      throw readFailure(ex.getCause());
     }
-    catch (RuntimeException ex) {
-      throw new ServiceException("Failed to read etcd discovery keys", ex);
+    catch (TimeoutException | RuntimeException ex) {
+      throw readFailure(ex);
     }
     finally {
-      if (response != null && !response.isDone()) {
+      if (!response.isDone()) {
         response.cancel(true);
       }
     }
+  }
+
+  private ServiceException readFailure(Throwable cause) {
+    if (cause instanceof CompletionException && cause.getCause() != null) {
+      cause = cause.getCause();
+    }
+    if (cause instanceof TimeoutException) {
+      return new ServiceException("etcd discovery timed out after " + timeoutMillis + "ms", cause);
+    }
+    return new ServiceException("Failed to read etcd discovery keys", cause);
   }
 
 }

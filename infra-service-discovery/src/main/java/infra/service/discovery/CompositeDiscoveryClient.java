@@ -20,14 +20,18 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.function.Function;
 
+import infra.service.core.ServiceInstance;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
-import infra.service.core.ServiceInstance;
+import infra.util.concurrent.Future;
 
 /**
- * A {@link DiscoveryClient} that is composed of other discovery clients and delegates
- * calls to each of them in order.
+ * Delegates to discovery clients in order, waiting for each result before
+ * starting the next lookup. Instance lookups stop at the first non-empty list.
+ * Service IDs are collected in encounter order without duplicates. A failure
+ * stops the operation and is propagated to the caller.
  *
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
  * @since 1.0 2025/8/8 14:21
@@ -60,6 +64,19 @@ public class CompositeDiscoveryClient implements DiscoveryClient {
   }
 
   @Override
+  public Future<List<ServiceInstance>> instances(String serviceId) {
+    return instances(serviceId, 0);
+  }
+
+  private Future<List<ServiceInstance>> instances(String serviceId, int index) {
+    if (index == discoveryClients.size()) {
+      return Future.ok(Collections.emptyList());
+    }
+    return discoveryClients.get(index).instances(serviceId).flatMap(matches ->
+            CollectionUtils.isNotEmpty(matches) ? Future.ok(matches) : instances(serviceId, index + 1));
+  }
+
+  @Override
   public List<String> getServices() {
     LinkedHashSet<String> services = new LinkedHashSet<>();
     if (this.discoveryClients != null) {
@@ -74,12 +91,33 @@ public class CompositeDiscoveryClient implements DiscoveryClient {
   }
 
   @Override
-  public void probe() {
-    if (this.discoveryClients != null) {
-      for (DiscoveryClient discoveryClient : this.discoveryClients) {
-        discoveryClient.probe();
+  public Future<List<String>> services() {
+    var services = new LinkedHashSet<String>();
+    return forEachClient(client -> client.services().mapNull(ids -> {
+      if (ids != null) {
+        services.addAll(ids);
       }
+    })).map(ignored -> new ArrayList<>(services));
+  }
+
+  @Override
+  public void probeNow() {
+    for (DiscoveryClient client : discoveryClients) {
+      client.probeNow();
     }
+  }
+
+  @Override
+  public Future<Void> probe() {
+    return forEachClient(DiscoveryClient::probe);
+  }
+
+  private Future<Void> forEachClient(Function<DiscoveryClient, Future<Void>> operation) {
+    Future<Void> result = Future.ok();
+    for (DiscoveryClient client : discoveryClients) {
+      result = result.flatMap(() -> operation.apply(client));
+    }
+    return result;
   }
 
   public List<DiscoveryClient> getDiscoveryClients() {

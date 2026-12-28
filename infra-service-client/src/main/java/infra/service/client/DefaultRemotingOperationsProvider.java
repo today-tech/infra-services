@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
+import infra.core.FutureMono;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.service.api.ServiceMethod;
@@ -32,17 +33,17 @@ import infra.service.remoting.core.RemotingClient;
 import infra.service.remoting.lb.LoadBalanceTarget;
 import infra.service.remoting.transport.netty.client.TcpClientTransport;
 import infra.util.Assert;
+import infra.util.concurrent.Future;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import reactor.core.scheduler.Schedulers;
 
 /**
  * Default implementation of {@link RemotingOperationsProvider} that provides remoting operations
  * based on service discovery. It maintains a cache of {@link RemotingClient} instances keyed by
  * service ID and periodically refreshes the list of available service instances for load balancing.
  * <p>
- * Blocking lookups run off the timer thread. A {@link ServiceException} leaves
- * the last targets in place until a successful refresh, including an empty result.
+ * Each refresh starts an asynchronous lookup. Cancellation or a {@link ServiceException}
+ * leaves the last targets in place until a successful refresh, including an empty result.
  * Close this provider to stop polling and dispose the cached clients.
  *
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
@@ -91,8 +92,8 @@ public class DefaultRemotingOperationsProvider implements RemotingOperationsProv
   }
 
   private Flux<List<LoadBalanceTarget>> discoverTargets(String serviceId) {
-    var lookup = Mono.fromCallable(() -> discoveryClient.getInstances(serviceId))
-            .subscribeOn(Schedulers.boundedElastic())
+    // Complete the tick without emitting targets if the discovery client cancels the lookup.
+    var lookup = FutureMono.deferFuture(() -> discoveryClient.instances(serviceId).switchIfCancelled(Future.ok()))
             .onErrorResume(ServiceException.class, ex -> {
               log.warn("Failed to refresh instances for service '" + serviceId + "'", ex);
               return Mono.empty();

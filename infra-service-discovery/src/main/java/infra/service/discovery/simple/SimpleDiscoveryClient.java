@@ -22,6 +22,7 @@ import java.util.List;
 
 import infra.service.discovery.DiscoveryClient;
 import infra.service.core.ServiceInstance;
+import infra.util.concurrent.Future;
 
 /**
  * A {@link infra.service.discovery.DiscoveryClient} that will use the
@@ -56,8 +57,23 @@ public class SimpleDiscoveryClient implements DiscoveryClient {
   }
 
   @Override
+  public Future<List<ServiceInstance>> instances(String serviceId) {
+    return Future.ok(getInstances(serviceId));
+  }
+
+  @Override
   public List<String> getServices() {
     return new ArrayList<>(properties.getInstances().keySet());
+  }
+
+  @Override
+  public Future<List<String>> services() {
+    return Future.ok(getServices());
+  }
+
+  @Override
+  public Future<Void> probe() {
+    return Future.ok();
   }
 
   @Override

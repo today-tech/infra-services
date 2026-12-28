@@ -18,6 +18,8 @@ package infra.service.discovery;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.concurrent.TimeUnit;
+
 import infra.beans.factory.annotation.Autowired;
 import infra.service.core.ServiceInstance;
 import infra.test.app.context.InfraTest;
@@ -53,6 +55,15 @@ class CompositeDiscoveryClientTests {
   @Test
   void getServicesShouldAggregateAllServiceNames() {
     then(this.discoveryClient.getServices()).containsOnlyOnce("service1", "service2", "custom");
+  }
+
+  @Test
+  void asynchronousLookupsIncludeSynchronousClientsAndStaticInstances() throws Exception {
+    then(discoveryClient.instances(CUSTOM_SERVICE_ID).get(5, TimeUnit.SECONDS)).hasSize(1);
+    then(discoveryClient.instances("service1").get(5, TimeUnit.SECONDS)).hasSize(2);
+    then(discoveryClient.instances("unknown").get(5, TimeUnit.SECONDS)).isEmpty();
+    then(discoveryClient.services().get(5, TimeUnit.SECONDS)).isEqualTo(discoveryClient.getServices());
+    then(discoveryClient.probe().get(5, TimeUnit.SECONDS)).isNull();
   }
 
   @Test

@@ -74,18 +74,19 @@ class EtcdDiscoveryIntegrationTests {
               })).bindNow(TcpServerTransport.create("127.0.0.1", 0));
               try {
                 var value = ByteSequence.from("{\"host\":\"127.0.0.1\",\"port\":" + server.address().getPort() + "}", UTF_8);
-                discovery.probe();
+                discovery.probe().get(5, TimeUnit.SECONDS);
                 kv.put(users, value).get(5, TimeUnit.SECONDS);
                 assertThat(discovery.getInstances("user")).extracting(ServiceInstance::getHost).containsExactly("static");
                 kv.put(user, value).get(5, TimeUnit.SECONDS);
-                assertThat(discovery.getServices()).containsExactlyInAnyOrder("user", "users");
+                assertThat(discovery.services().get(5, TimeUnit.SECONDS)).containsExactlyInAnyOrder("user", "users");
                 assertThat(discovery.getInstances("user")).extracting(ServiceInstance::getInstanceId)
                         .containsExactly("node-1");
                 var provider = (DefaultRemotingOperationsProvider) context.getBean(RemotingOperationsProvider.class);
                 connection.set((RemotingClient) provider.getRemotingOperations("user"));
                 verifyRequest(connection.get());
                 kv.delete(user).get(5, TimeUnit.SECONDS);
-                assertThat(discovery.getInstances("user")).extracting(ServiceInstance::getHost).containsExactly("static");
+                assertThat(discovery.instances("user").get(5, TimeUnit.SECONDS))
+                        .extracting(ServiceInstance::getHost).containsExactly("static");
               }
               finally {
                 server.dispose();

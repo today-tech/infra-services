@@ -26,6 +26,7 @@ import java.util.concurrent.TimeUnit;
 
 import infra.service.core.DefaultServiceInstance;
 import infra.service.core.ServiceException;
+import infra.service.core.ServiceInstance;
 import infra.service.discovery.DiscoveryClient;
 import infra.service.remoting.ChannelAcceptor;
 import infra.service.remoting.core.RemotingClient;
@@ -33,12 +34,17 @@ import infra.service.remoting.core.RemotingServer;
 import infra.service.remoting.transport.netty.server.CloseableChannel;
 import infra.service.remoting.transport.netty.server.TcpServerTransport;
 import infra.service.remoting.util.DefaultPayload;
+import infra.util.concurrent.Future;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -49,12 +55,12 @@ class DefaultRemotingOperationsProviderTests {
 
   @Test
   void retriesDiscoveryOffTheTimerThreadAndStopsOnClose() throws Exception {
-    var discovery = mock(DiscoveryClient.class);
+    var discovery = mock(DiscoveryClient.class, CALLS_REAL_METHODS);
     var refreshed = new CompletableFuture<Boolean>();
-    when(discovery.getInstances("orders")).thenThrow(new ServiceException("etcd unavailable")).thenAnswer(call -> {
+    doThrow(new ServiceException("etcd unavailable")).doAnswer(call -> {
       refreshed.complete(Schedulers.isInNonBlockingThread());
       return List.of();
-    });
+    }).when(discovery).getInstances("orders");
     var provider = new DefaultRemotingOperationsProvider(discovery);
     RemotingClient client;
     try (provider) {
@@ -68,35 +74,60 @@ class DefaultRemotingOperationsProviderTests {
   }
 
   @Test
+  void retriesACancelledLookupAndCancelsTheOutstandingLookupOnClose() throws Exception {
+    var discovery = mock(DiscoveryClient.class);
+    var first = Future.<List<ServiceInstance>>forPromise(Runnable::run);
+    var pending = Future.<List<ServiceInstance>>forPromise(Runnable::run);
+    var started = new CountDownLatch(1);
+    var retried = new CountDownLatch(1);
+    when(discovery.instances("orders")).thenAnswer(call -> {
+      started.countDown();
+      return first;
+    }).thenAnswer(call -> {
+      retried.countDown();
+      return pending;
+    });
+
+    try (var provider = new DefaultRemotingOperationsProvider(discovery)) {
+      provider.setDiscoveryPeriod(Duration.ofMillis(20));
+      provider.getRemotingOperations("orders");
+      assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+      first.cancel();
+      assertThat(retried.await(5, TimeUnit.SECONDS)).isTrue();
+    }
+    assertThat(pending.await(5, TimeUnit.SECONDS)).isTrue();
+    assertThat(pending.isCancelled()).isTrue();
+    verify(discovery, times(2)).instances("orders");
+  }
+
+  @Test
   void retainsLastTargetsOnFailureAndReplacesAMovedInstance() throws Exception {
     var discovery = mock(DiscoveryClient.class);
     var first = server("first");
     var second = server("second");
     var failed = new CountDownLatch(1);
-    var move = new CountDownLatch(1);
+    var move = Future.<List<ServiceInstance>>forPromise(Runnable::run);
     var updated = new CountDownLatch(1);
-    when(discovery.getInstances("orders")).thenReturn(List.of(instance(first)))
-            .thenThrow(new ServiceException("registry unavailable"))
+    when(discovery.instances("orders")).thenReturn(Future.ok(List.of(instance(first))))
+            .thenReturn(Future.failed(new ServiceException("registry unavailable")))
             .thenAnswer(call -> {
               failed.countDown();
-              assertThat(move.await(5, TimeUnit.SECONDS)).isTrue();
-              return List.of(instance(second));
+              return move;
             })
             .thenAnswer(call -> {
               updated.countDown();
-              return List.of(instance(second));
+              return Future.ok(List.of(instance(second)));
             });
     try (var provider = new DefaultRemotingOperationsProvider(discovery)) {
       provider.setDiscoveryPeriod(Duration.ofMillis(20));
       var client = (RemotingClient) provider.getRemotingOperations("orders");
       assertThat(failed.await(5, TimeUnit.SECONDS)).isTrue();
       assertThat(request(client)).isEqualTo("first");
-      move.countDown();
+      move.trySuccess(List.of(instance(second)));
       assertThat(updated.await(5, TimeUnit.SECONDS)).isTrue();
       assertThat(request(client)).isEqualTo("second");
     }
     finally {
-      move.countDown();
       first.dispose();
       second.dispose();
     }
