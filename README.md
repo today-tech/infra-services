@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-TODAY INFRA Services 是基于 TODAY INFRA 的 Java 分布式服务框架，面向服务提供方与调用方，提供服务暴露、远程调用、流式交互，以及服务注册与发现。
+[TODAY INFRA Services](https://github.com/today-tech/infra-services) 是基于 [TODAY INFRA](https://today-infra.cn) 的 Java 分布式服务框架，面向服务提供方与调用方，提供服务暴露、远程调用、流式交互，以及服务注册与发现。
 
 当前规划先完成分布式服务的基础运行时：让应用可以声明服务、暴露服务、调用远程服务，并通过注册与发现找到可用实例。配置中心、网关、容错治理、可观测性和安全能力在基础运行时稳定后分阶段加入。
 
@@ -20,7 +20,7 @@ TODAY INFRA
     └── 分布式服务运行时与服务协作基础能力
 ```
 
-TODAY Infrastructure 负责应用启动、依赖注入、Web 和数据访问等基础能力。TODAY INFRA Services 负责应用之间的服务协作，不替代业务应用本身，也不要求应用采用固定的注册中心或部署平台。
+[TODAY Infrastructure](https://github.com/today-tech/today-infrastructure) 负责应用启动、依赖注入、Web 和数据访问等基础能力。TODAY INFRA Services 负责应用之间的服务协作，不替代业务应用本身，也不要求应用采用固定的注册中心或部署平台。
 
 英文描述：
 

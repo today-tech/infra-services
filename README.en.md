@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | English
 
-TODAY INFRA Services is a Java distributed service framework based on TODAY INFRA. It serves both service providers and callers, providing service exposure, remote invocation, streaming interaction, service registration, and service discovery.
+[TODAY INFRA Services](https://github.com/today-tech/infra-services) is a Java distributed service framework based on [TODAY INFRA](https://today-infra.cn/). It serves both service providers and callers, providing service exposure, remote invocation, streaming interaction, service registration, and service discovery.
 
 The current plan is to first complete the foundational distributed service runtime: applications can declare, expose, and call services, then locate available instances through registration and discovery. Configuration management, gateways, resilience, observability, and security will be added in later phases after the runtime foundation is stable.
 
@@ -20,7 +20,7 @@ TODAY INFRA
     └── Distributed service runtime and service collaboration capabilities
 ```
 
-TODAY Infrastructure provides application startup, dependency injection, Web, and data access capabilities. TODAY INFRA Services provides service collaboration between applications. It does not replace business applications and does not require applications to use a particular registry or deployment platform.
+[TODAY Infrastructure](https://github.com/today-tech/today-infrastructure) provides application startup, dependency injection, Web, and data access capabilities. TODAY INFRA Services provides service collaboration between applications. It does not replace business applications and does not require applications to use a particular registry or deployment platform.
 
 ## Initial Goals
 
