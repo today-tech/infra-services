@@ -21,7 +21,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 import infra.beans.factory.ObjectProvider;
-import infra.service.discovery.annotation.ConditionalOnDiscoveryEnabled;
 import infra.service.core.net.InetProperties;
 import infra.service.core.net.InetService;
 import infra.service.provider.DefaultServiceInterfaceMetadataProvider;
@@ -74,7 +73,7 @@ import infra.util.InfraStrategies;
  */
 @SuppressWarnings("rawtypes")
 @DisableDIAutoConfiguration
-@ConditionalOnDiscoveryEnabled
+@ConditionalOnBooleanProperty(name = "infra.service.server.enabled", matchIfMissing = true)
 @Import(ProtobufArgumentSerializationConfiguration.class)
 @EnableConfigurationProperties({ InetProperties.class, ServiceServerProperties.class })
 public final class ServiceProviderAutoConfiguration {

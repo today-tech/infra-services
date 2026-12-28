@@ -188,14 +188,14 @@ TODAY INFRA
 
 计划适配：
 
-- Nacos、Consul、etcd 或其他注册中心；
+- Nacos、Consul 等注册中心；
 - Kubernetes Service 和 Service Mesh；
 - Kafka、RocketMQ 等消息与事件系统；
 - 分布式任务、工作流和事务扩展；
 - Testcontainers、集成测试和本地多服务运行工具；
 - Java 以外语言的协议互操作。
 
-每个外部系统使用独立 Adapter 模块，不把第三方客户端直接塞入核心服务模块。适配模块只有在有真实使用场景和端到端测试后才进入正式 BOM。
+第三方集成放在 `infra-integration/<系统名>/` 下，按服务发现、注册、动态配置等能力拆分模块。各模块自行管理第三方客户端依赖。适配模块应在具备真实使用场景和端到端测试后加入构建，Gradle 会自动将其纳入 `infra-service-bom`。详见[第三方集成目录](docs/infra-services-design.md#第三方集成目录)。
 
 ## 模块规划
 
@@ -218,6 +218,11 @@ TODAY INFRA Services
 ├── infra-service-remoting-micrometer
 ├── infra-service-dynamic-config
 ├── infra-service-gateway
+├── infra-integration
+│   └── etcd
+│       ├── infra-service-etcd
+│       ├── infra-service-discovery-etcd
+│       └── infra-service-registration-etcd
 ├── infra-starter
 │   ├── infra-service-starter-client
 │   └── infra-service-starter-provider
@@ -232,7 +237,9 @@ TODAY INFRA Services
 - `infra-service-provider` 只处理服务暴露、方法执行和响应；
 - [`infra-service-micrometer`](infra-service-micrometer/README.md) 为 RPC 方法调用记录指标并传播追踪上下文；
 - `infra-service-discovery` 只负责查找实例；
+- [`infra-service-discovery-etcd`](infra-integration/etcd/infra-service-discovery-etcd/README.md) 从 etcd v3 读取服务和实例，支持与静态发现组合；
 - `infra-service-registration` 只负责登记实例及其生命周期；
+- [`infra-service-registration-etcd`](infra-integration/etcd/infra-service-registration-etcd/README.md) 在服务监听成功后注册实例、维持租约，停机时注销；
 - `infra-service-remoting` 只负责传输协议、连接和帧；
 - `infra-service-starter-*` 只聚合应用角色需要的依赖，不复制自动配置和业务实现；
 - 注册中心、配置中心、网关和其他第三方集成使用独立 Adapter 模块。

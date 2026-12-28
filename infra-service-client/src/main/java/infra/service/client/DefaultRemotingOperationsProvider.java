@@ -18,29 +18,39 @@ package infra.service.client;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
+import infra.logging.Logger;
+import infra.logging.LoggerFactory;
 import infra.service.api.ServiceMethod;
-import infra.service.discovery.DiscoveryClient;
+import infra.service.core.ServiceException;
 import infra.service.core.ServiceInstance;
+import infra.service.discovery.DiscoveryClient;
 import infra.service.remoting.RemotingOperations;
 import infra.service.remoting.core.RemotingClient;
 import infra.service.remoting.lb.LoadBalanceTarget;
 import infra.service.remoting.transport.netty.client.TcpClientTransport;
+import infra.util.Assert;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * Default implementation of {@link RemotingOperationsProvider} that provides remoting operations
  * based on service discovery. It maintains a cache of {@link RemotingClient} instances keyed by
  * service ID and periodically refreshes the list of available service instances for load balancing.
  * <p>
- * This class also acts as a function to convert {@link ServiceInstance} lists into
- * {@link LoadBalanceTarget} lists for the load balancer.
+ * Blocking lookups run off the timer thread. A {@link ServiceException} leaves
+ * the last targets in place until a successful refresh, including an empty result.
+ * Close this provider to stop polling and dispose the cached clients.
  *
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
  * @since 1.0 2025/8/10 22:08
  */
-public class DefaultRemotingOperationsProvider implements RemotingOperationsProvider {
+public class DefaultRemotingOperationsProvider implements RemotingOperationsProvider, AutoCloseable {
+
+  private static final Logger log = LoggerFactory.getLogger(DefaultRemotingOperationsProvider.class);
 
   private final DiscoveryClient discoveryClient;
 
@@ -48,12 +58,15 @@ public class DefaultRemotingOperationsProvider implements RemotingOperationsProv
 
   private Duration discoveryPeriod = Duration.ofSeconds(10);
 
+  private boolean closed;
+
   public DefaultRemotingOperationsProvider(DiscoveryClient discoveryClient) {
     this.discoveryClient = discoveryClient;
   }
 
   /**
-   * service discovery reload period
+   * Set the refresh period for subsequently created clients. A tick is skipped
+   * if the previous lookup is still in progress.
    */
   public void setDiscoveryPeriod(Duration discoveryPeriod) {
     this.discoveryPeriod = discoveryPeriod;
@@ -65,18 +78,46 @@ public class DefaultRemotingOperationsProvider implements RemotingOperationsProv
   }
 
   public RemotingOperations getRemotingOperations(String serviceId) {
-    return remotingClientMap.computeIfAbsent(serviceId, name -> RemotingClient.forLoadBalance(Flux.interval(Duration.ZERO, discoveryPeriod)
-                    .map(i -> discoveryClient.getInstances(name))
-                    .map(instances -> {
-                      var targets = new ArrayList<LoadBalanceTarget>(instances.size());
-                      for (ServiceInstance instance : instances) {
-                        targets.add(LoadBalanceTarget.of(instance.getInstanceId(),
-                                TcpClientTransport.create(instance.getHost(), instance.getPort())));
-                      }
-                      return targets;
-                    }))
-            .weightedLoadBalanceStrategy()
-            .build());
+    RemotingClient client = remotingClientMap.get(serviceId);
+    if (client != null) {
+      return client;
+    }
+    synchronized (this) {
+      Assert.state(!closed, "Remoting operations provider is closed");
+      return remotingClientMap.computeIfAbsent(serviceId, name -> RemotingClient.forLoadBalance(discoverTargets(name))
+              .weightedLoadBalanceStrategy()
+              .build());
+    }
+  }
+
+  private Flux<List<LoadBalanceTarget>> discoverTargets(String serviceId) {
+    var lookup = Mono.fromCallable(() -> discoveryClient.getInstances(serviceId))
+            .subscribeOn(Schedulers.boundedElastic())
+            .onErrorResume(ServiceException.class, ex -> {
+              log.warn("Failed to refresh instances for service '" + serviceId + "'", ex);
+              return Mono.empty();
+            });
+    return Flux.interval(Duration.ZERO, discoveryPeriod)
+            .onBackpressureDrop()
+            .concatMap(tick -> lookup, 0)
+            .map(instances -> {
+              var targets = new ArrayList<LoadBalanceTarget>(instances.size());
+              for (ServiceInstance instance : instances) {
+                // The pool reuses a connection by key even when its transport has changed.
+                String host = instance.getHost();
+                int port = instance.getPort();
+                String key = instance.getInstanceId() + "@" + host + ":" + port;
+                targets.add(LoadBalanceTarget.of(key, TcpClientTransport.create(host, port)));
+              }
+              return targets;
+            });
+  }
+
+  @Override
+  public synchronized void close() {
+    closed = true;
+    remotingClientMap.values().forEach(RemotingClient::dispose);
+    remotingClientMap.clear();
   }
 
 }

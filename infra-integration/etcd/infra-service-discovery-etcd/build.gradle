@@ -1,0 +1,21 @@
+description = 'etcd v3 service discovery for TODAY INFRA Services'
+
+dependencies {
+  api project(':infra-service-discovery')
+  api project(':infra-service-etcd')
+
+  implementation 'cn.infra-tech:infra-context'
+
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
+
+  testImplementation project(':infra-service-client')
+  testImplementation project(':infra-service-remoting-transport-tcp')
+  testImplementation 'cn.infra-tech:infra-app'
+}
+
+tasks.named('test') {
+  if (System.getenv('INFRA_TEST_ETCD_ENDPOINT')) {
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf('Uses a live etcd cluster') { true }
+  }
+}

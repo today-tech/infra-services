@@ -184,14 +184,14 @@ Acceptance criteria:
 
 Planned integrations:
 
-- Nacos, Consul, etcd, and other registries;
+- Nacos, Consul, and other registries;
 - Kubernetes Service and Service Mesh;
 - Kafka, RocketMQ, and other messaging and event systems;
 - Distributed tasks, workflows, and transaction extensions;
 - Testcontainers, integration testing, and local multi-service development tools;
 - Protocol interoperability with languages other than Java.
 
-Each external system uses an independent adapter module. Third-party clients are not placed directly into the core service modules. An adapter enters the official BOM only after it has a real use case and end-to-end tests.
+Third-party integrations live under `infra-integration/<system>/`, with separate modules for discovery, registration, dynamic configuration, and other capabilities. Each integration manages its third-party client dependencies. Add an adapter to the build once it has a real use case and end-to-end tests. Gradle automatically includes it in `infra-service-bom`.
 
 ## Module Plan
 
@@ -213,6 +213,11 @@ TODAY INFRA Services
 ├── infra-service-remoting-micrometer
 ├── infra-service-dynamic-config
 ├── infra-service-gateway
+├── infra-integration
+│   └── etcd
+│       ├── infra-service-etcd
+│       ├── infra-service-discovery-etcd
+│       └── infra-service-registration-etcd
 ├── infra-starter
 │   ├── infra-service-starter-client
 │   └── infra-service-starter-provider
@@ -226,7 +231,9 @@ Module responsibilities remain explicit:
 - `infra-service-client` handles caller-side proxies, requests, and invocation results;
 - `infra-service-provider` handles service exposure, method execution, and responses;
 - `infra-service-discovery` only locates instances;
+- [`infra-service-discovery-etcd`](infra-integration/etcd/infra-service-discovery-etcd/README.md) reads services and instances from etcd v3 and works alongside static discovery;
 - `infra-service-registration` only registers instances and manages their lifecycle;
+- [`infra-service-registration-etcd`](infra-integration/etcd/infra-service-registration-etcd/README.md) registers instances after the provider binds, renews leases, and withdraws instances on shutdown;
 - `infra-service-remoting` only handles transport protocols, connections, and frames;
 - `infra-service-starter-*` only aggregates dependencies for application roles and does not duplicate auto-configuration or business implementations;
 - Registry, configuration, gateway, and other third-party integrations use independent adapter modules.

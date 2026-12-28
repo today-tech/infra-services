@@ -51,3 +51,18 @@ include 'infra-starter'
 file("${rootDir}/infra-starter").eachDirMatch(~/infra-service-starter-.+/) {
   include "infra-starter:${it.name}"
 }
+
+// Group adapters by external system on disk while keeping their Gradle paths flat.
+file('infra-integration').eachDir { system ->
+  system.eachDirMatch(~/infra-service-.+/) { module ->
+    if (new File(module, 'build.gradle').isFile()) {
+      def path = ":${module.name}"
+      def existing = findProject(path)
+      if (existing != null) {
+        throw new GradleException("Duplicate project ${path}: ${existing.projectDir} and ${module}")
+      }
+      include module.name
+      project(path).projectDir = module
+    }
+  }
+}

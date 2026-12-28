@@ -18,7 +18,6 @@ package infra.service.registration;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import infra.service.core.Registration;
 import infra.service.provider.ServicesProvider;
@@ -48,7 +47,7 @@ public abstract class AbstractAutoServiceRegistration<R extends Registration, S>
 
   protected final ServiceRegistry<R, S> serviceRegistry;
 
-  private final AtomicBoolean running = new AtomicBoolean(false);
+  private volatile boolean running;
 
   private final List<RegistrationLifecycle<R>> registrationLifecycles;
 
@@ -59,7 +58,7 @@ public abstract class AbstractAutoServiceRegistration<R extends Registration, S>
   protected AbstractAutoServiceRegistration(ServiceRegistry<R, S> serviceRegistry,
           List<RegistrationLifecycle<R>> registrationLifecycles, ServicesProvider servicesProvider) {
     this.serviceRegistry = serviceRegistry;
-    this.registrationLifecycles = registrationLifecycles;
+    this.registrationLifecycles = new ArrayList<>(registrationLifecycles);
     this.servicesProvider = servicesProvider;
   }
 
@@ -68,17 +67,14 @@ public abstract class AbstractAutoServiceRegistration<R extends Registration, S>
   }
 
   @Override
-  public void start() {
-    if (!isEnabled()) {
-      if (logger.isDebugEnabled()) {
-        logger.debug("Discovery Lifecycle disabled. Not starting");
-      }
+  public synchronized void start() {
+    if (running || !isEnabled()) {
       return;
     }
 
     logger.info("Registering services to registry: [{}]", serviceRegistry);
 
-    if (!running.get()) {
+    try {
       ApplicationContext context = applicationContext();
       RegistrationFactory<R> registrationFactory = getRegistrationFactory();
       for (ServiceMetadata serviceMetadata : servicesProvider.getServices()) {
@@ -89,25 +85,29 @@ public abstract class AbstractAutoServiceRegistration<R extends Registration, S>
           lifecycle.postProcessBeforeStartRegister(registration);
         }
         register(registration);
+        registrations.add(registration);
         for (RegistrationLifecycle<R> lifecycle : registrationLifecycles) {
           lifecycle.postProcessAfterStartRegister(registration);
         }
 
         context.publishEvent(new InstanceRegisteredEvent<>(this, registration, getConfiguration()));
-        registrations.add(registration);
       }
-      running.compareAndSet(false, true);
+      running = true;
+    }
+    catch (RuntimeException | Error ex) {
+      unregisterAll();
+      throw ex;
     }
   }
 
   @Override
   public boolean isRunning() {
-    return running.get();
+    return running;
   }
 
   @Override
   public int getPhase() {
-    return 0;
+    return DEFAULT_PHASE;
   }
 
   /**
@@ -127,25 +127,42 @@ public abstract class AbstractAutoServiceRegistration<R extends Registration, S>
   }
 
   /**
-   * Go offline to delete the service registered on the machine
+   * Withdraw every successful registration before closing the registry once.
    */
   @Override
-  public void stop() {
-    if (running.compareAndSet(true, false) && isEnabled()) {
-      logger.info("Un-Registering services: [{}]", serviceRegistry);
-      for (R registration : registrations) {
-        for (RegistrationLifecycle<R> lifecycle : registrationLifecycles) {
-          lifecycle.postProcessBeforeStopRegister(registration);
-        }
+  public synchronized void stop() {
+    if (running) {
+      running = false;
+      unregisterAll();
+    }
+  }
 
-        unregister(registration);
-
-        for (RegistrationLifecycle<R> lifecycle : registrationLifecycles) {
-          lifecycle.postProcessAfterStopRegister(registration);
-        }
-
-        serviceRegistry.close();
+  private void unregisterAll() {
+    for (R registration : registrations) {
+      for (RegistrationLifecycle<R> lifecycle : registrationLifecycles) {
+        cleanup(() -> lifecycle.postProcessBeforeStopRegister(registration));
       }
+      try {
+        unregister(registration);
+      }
+      catch (RuntimeException ex) {
+        logger.warn("Failed to unregister " + registration.getServiceId(), ex);
+        continue;
+      }
+      for (RegistrationLifecycle<R> lifecycle : registrationLifecycles) {
+        cleanup(() -> lifecycle.postProcessAfterStopRegister(registration));
+      }
+    }
+    registrations.clear();
+    cleanup(serviceRegistry::close);
+  }
+
+  private void cleanup(Runnable action) {
+    try {
+      action.run();
+    }
+    catch (RuntimeException ex) {
+      logger.warn("Service registration cleanup failed", ex);
     }
   }
 

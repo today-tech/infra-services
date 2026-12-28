@@ -1,0 +1,11 @@
+description = 'Shared etcd v3 client and service instance format for TODAY INFRA Services'
+
+dependencies {
+  api project(':infra-service-core')
+  api 'io.etcd:jetcd-core:0.8.8'
+
+  implementation 'cn.infra-tech:infra-context'
+  implementation 'tools.jackson.core:jackson-databind'
+
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
+}

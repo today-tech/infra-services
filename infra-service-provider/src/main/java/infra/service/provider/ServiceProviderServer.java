@@ -18,6 +18,8 @@ package infra.service.provider;
 
 import org.jspecify.annotations.Nullable;
 
+import java.net.InetSocketAddress;
+
 import infra.context.SmartLifecycle;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
@@ -56,7 +58,9 @@ public class ServiceProviderServer implements SmartLifecycle, ChannelAcceptor {
   private final Resume resume;
 
   @Nullable
-  private Closeable serverCloseable;
+  private volatile Closeable serverCloseable;
+
+  private volatile @Nullable InetSocketAddress boundAddress;
 
   public ServiceProviderServer(ServiceServerProperties properties, @Nullable Resume resume,
           ServiceChannelHandler channelHandler, ServerTransportFactory<? extends Closeable> serverTransportFactory) {
@@ -67,21 +71,49 @@ public class ServiceProviderServer implements SmartLifecycle, ChannelAcceptor {
   }
 
   @Override
-  public void start() {
-    serverCloseable = RemotingServer.create(this)
+  public int getPhase() {
+    return DEFAULT_PHASE - 1;
+  }
+
+  @Override
+  public synchronized void start() {
+    if (!isRunning()) {
+      bind(serverTransportFactory);
+    }
+  }
+
+  private <T extends Closeable> void bind(ServerTransportFactory<T> factory) {
+    T server = RemotingServer.create(this)
             .resume(resume)
             .payloadDecoder(PayloadDecoder.ZERO_COPY)
             .fragment(properties.getMaxTransmissionUnit().toBytesInt())
             .maxTimeToFirstFrame(properties.getMaxTimeToFirstFrame())
             .maxInboundPayloadSize(properties.getMaxInboundPayloadSize().toBytesInt())
-            .bindNow(serverTransportFactory.createTransport());
+            .bindNow(factory.createTransport());
 
-    log.info("Service provider server started on port: {}", properties.getPort());
+    try {
+      boundAddress = factory.getBoundAddress(server);
+      serverCloseable = server;
+    }
+    catch (RuntimeException | Error ex) {
+      server.dispose();
+      throw ex;
+    }
+    log.info("Service provider server started on port: {}",
+            boundAddress != null ? boundAddress.getPort() : properties.getPort());
+  }
+
+  /**
+   * Return the bound network address while running if the transport exposes one.
+   */
+  public @Nullable InetSocketAddress getBoundAddress() {
+    return boundAddress;
   }
 
   @Override
-  public void stop() {
+  public synchronized void stop() {
     if (serverCloseable != null) {
+      boundAddress = null;
       serverCloseable.dispose();
       serverCloseable = null;
     }
