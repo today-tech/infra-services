@@ -23,57 +23,63 @@ import infra.lang.Descriptive;
 import infra.service.core.ServiceInstance;
 
 /**
- * Represents read operations commonly available to discovery
- * services such as Netflix Eureka or consul.io.
+ * Client for listing services and looking up {@linkplain ServiceInstance service
+ * instances} by service ID.
+ * <p>Implementations may read from local configuration or query a remote
+ * service registry. Remote lookups may block the calling thread.
  *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
+ * @see CompositeDiscoveryClient
  * @since 1.0
  */
 public interface DiscoveryClient extends Descriptive, Ordered {
 
   /**
-   * Default order of the discovery client.
+   * Default order for discovery clients ({@value}).
    */
   int DEFAULT_ORDER = 0;
 
   /**
-   * A human-readable description of the implementation.
+   * Describe this client for use in diagnostics.
    *
-   * @return The description.
+   * @return a human-readable description of the implementation
    */
   @Override
   String getDescription();
 
   /**
-   * Gets all ServiceInstances associated with a particular serviceId.
+   * Look up instances of the specified service.
    *
-   * @param serviceId The serviceId to query.
-   * @return A List of ServiceInstance.
+   * @param serviceId the {@linkplain ServiceInstance#getServiceId() service ID} to look up
+   * @return the matching instances, or an empty list if none are found
    */
   List<ServiceInstance> getInstances(String serviceId);
 
   /**
-   * @return All known service IDs.
+   * List all services known to this client.
+   * <p>For a listed service ID, {@link #getInstances(String)} may still
+   * return an empty list.
+   *
+   * @return the service IDs, or an empty list if no services are known
    */
   List<String> getServices();
 
   /**
-   * Can be used to verify the client is valid and able to make calls.
-   * <p>
-   * A successful invocation with no exception thrown implies the client is able to make
-   * calls.
-   * <p>
-   * The default implementation simply calls {@link #getServices()} - client
-   * implementations can override with a lighter weight operation if they choose to.
+   * Check whether this client can perform a discovery operation.
+   * <p>The probe succeeds if it returns normally, even when no services are
+   * known. It does not check the health of individual service instances.
+   * <p>The default implementation calls {@link #getServices()}. Implementations
+   * may override this method to perform a less expensive check.
    */
   default void probe() {
     getServices();
   }
 
   /**
-   * Default implementation for getting order of discovery clients.
+   * Return the order of this client relative to other discovery clients.
+   * <p>Lower values indicate higher precedence.
    *
-   * @return order
+   * @return the order value, defaulting to {@link #DEFAULT_ORDER}
    */
   @Override
   default int getOrder() {
