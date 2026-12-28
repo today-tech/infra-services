@@ -17,11 +17,14 @@
 package infra.service.registration.config;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Duration;
 
 import infra.app.Application;
 import infra.service.core.net.InetService;
+import infra.service.registration.AutoServiceRegistrationProperties;
 import infra.test.context.runner.ApplicationContextRunner;
 import infra.test.context.runner.AutoConfigurations;
 import infra.test.mock.env.MockEnvironment;
@@ -50,10 +53,12 @@ class InetServiceConfigurationTests {
             });
   }
 
-  @Test
-  void disabledRegistrationSkipsAddressConfiguration() {
-    runner.withPropertyValues("infra.service.registration.enabled=false")
+  @ParameterizedTest
+  @ValueSource(strings = { "false", "off" })
+  void disabledRegistrationSkipsAddressConfiguration(String enabled) {
+    runner.withPropertyValues("infra.service.registration.enabled=" + enabled)
             .run(context -> assertThat(context).hasNotFailed()
+                    .doesNotHaveBean(AutoServiceRegistrationProperties.class)
                     .doesNotHaveBean(InetProperties.class).doesNotHaveBean(InetService.class));
   }
 

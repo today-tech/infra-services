@@ -17,8 +17,8 @@
 package infra.service.registration.config;
 
 import infra.service.registration.AutoServiceRegistrationProperties;
+import infra.service.registration.annotation.ConditionalOnRegistrationEnabled;
 import infra.context.annotation.Configuration;
-import infra.context.condition.ConditionalOnProperty;
 import infra.context.properties.EnableConfigurationProperties;
 
 /**
@@ -27,7 +27,7 @@ import infra.context.properties.EnableConfigurationProperties;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(AutoServiceRegistrationProperties.class)
-@ConditionalOnProperty(value = "infra.service.registration.enabled", matchIfMissing = true)
+@ConditionalOnRegistrationEnabled
 public class AutoServiceRegistrationConfiguration {
 
 }

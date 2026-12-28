@@ -18,11 +18,11 @@ package infra.service.samples.registry.simple.annotation.config;
 
 import infra.beans.factory.ObjectProvider;
 import infra.context.condition.ConditionalOnBean;
-import infra.context.condition.ConditionalOnBooleanProperty;
 import infra.service.core.net.InetService;
 import infra.service.provider.ServiceServerProperties;
 import infra.service.provider.ServicesProvider;
 import infra.service.registration.RegistrationLifecycle;
+import infra.service.registration.annotation.ConditionalOnRegistrationEnabled;
 import infra.service.samples.registry.simple.HttpRegistration;
 import infra.service.samples.registry.simple.HttpRegistrationFactory;
 import infra.service.samples.registry.simple.SimpleAutoServiceRegistration;
@@ -38,7 +38,7 @@ import infra.stereotype.Component;
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
  * @since 1.0 2025/8/23 21:39
  */
-@ConditionalOnBooleanProperty(name = "infra.service.registration.enabled", matchIfMissing = true)
+@ConditionalOnRegistrationEnabled
 @ConditionalOnBean(SimpleHttpServiceRegistryAPI.class)
 @DisableDIAutoConfiguration(after = SimpleHttpServiceRegistryAPIAutoConfiguration.class)
 public class SimpleHttpServiceRegistryAutoConfiguration {

@@ -64,6 +64,14 @@ class EtcdRegistrationAutoConfigurationTests {
   }
 
   @Test
+  void disablingRegistrationLeavesEtcdDiscoveryEnabled() {
+    runner.withPropertyValues("infra.service.registration.enabled=false",
+            "infra.service.registration.etcd.enabled=true", "infra.service.discovery.etcd.enabled=true")
+            .run(context -> assertThat(context).hasNotFailed().hasSingleBean(EtcdDiscoveryClient.class)
+                    .doesNotHaveBean(EtcdServiceRegistry.class));
+  }
+
+  @Test
   void sharesOneClientAndBindsCommonDefaultsAndIndependentAdapterSettings() {
     runner.withPropertyValues("infra.service.registration.etcd.enabled=true", "infra.service.discovery.etcd.enabled=true",
             "infra.service.etcd.endpoints=https://etcd.local:2379", "infra.service.etcd.timeout=500ms",
@@ -99,7 +107,8 @@ class EtcdRegistrationAutoConfigurationTests {
     var client = mock(Client.class);
     runner.withConfiguration(AutoConfigurations.of(ServiceProviderAutoConfiguration.class))
             .withBean(Client.class, () -> client)
-            .withPropertyValues("infra.service.registration.etcd.enabled=true", "infra.service.discovery.enabled=false",
+            .withPropertyValues("infra.service.registration.enabled=true", "infra.service.registration.etcd.enabled=true",
+                    "infra.service.discovery.enabled=false",
                     "infra.service.server.bind-address=127.0.0.1", "infra.service.server.port=0",
                     "infra.service.registration.etcd.host=public.example.org", "infra.service.registration.etcd.port=9090",
                     "infra.service.registration.etcd.secure=true").run(context -> {
