@@ -26,6 +26,7 @@ rootProject.name = 'infra-services'
 
 include 'infra-service-bom'
 include 'infra-service-dependencies'
+include 'infra-service-docs'
 
 include 'infra-service-core'
 include 'infra-service-gateway'

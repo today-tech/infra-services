@@ -1,0 +1,45 @@
+= 服务暴露与执行
+
+`infra-service-starter-provider` 引入提供端和 TCP 传输。
+`infra.service.server.enabled` 默认开启，`infra.service.server.port` 默认为 `9000`。
+只提供服务的应用可以关闭发现；要停用服务监听，请显式设置 `infra.service.server.enabled=false`。
+
+== 导出接口
+
+单例初始化后，`LocalServiceHolder` 查找带 `@Service` 的实现 Bean，逐个检查它们实现的接口。
+只有同样标注 `@Service` 的接口会被收集。每个接口在当前应用中只能注册一个实现。
+默认的 `ServiceMetadataProvider` 从类路径加载 xref:application.adoc[服务描述]。
+
+客户端发送接口全名、方法名和参数类型名。`DefaultServiceMethodResolver` 只解析导出接口元数据中的方法。
+例如 `label(int)` 与 `label(Integer)` 对应不同签名，两端接口不一致时会导致解析失败。
+
+== 一次请求如何执行
+
+. `ServiceChannelHandler` 从入站 Payload 读取 xref:rpc/metadata.adoc[调用元数据]，交给 `RequestDeserializer` 解析方法和参数。
+. `ServiceMethodResolver` 返回缓存的 `InvocableMethod`。解析时已经选定 `ReturnValueHandler`，不同请求可以复用解析结果。
+. 每次调用创建独立的 `RemoteRequest`，持有该次调用的参数、元数据和本地属性。`ServiceRequestExecutor` 通过拦截器链执行服务方法。
+. `ReturnValueHandler` 将返回值适配为 `InvocationResult`。传输适配器根据交互类型消费结果，使用 `ResponseSerializer` 编码响应。
+
+默认执行器使用 Reactor 的 bounded-elastic 调度器隔离阻塞方法。应用可以提供自己的 `ServiceRequestExecutor`，或通过有序的 `ReturnValueHandler` Bean 适配新的业务返回类型。
+处理器会被缓存和并发复用，调用级状态请保存在 `RemoteRequest` 中。
+
+== 观察调用终止
+
+`chain.proceed(request)` 返回时，服务可能尚未执行。要统计执行耗时，在 `ServiceInterceptor` 中观察同一个结果的 `completion()`。
+下面的 `recordDuration` 由应用实现：
+
+[source,java]
+----
+ServiceInterceptor timing = (request, chain) -> {
+  long started = System.nanoTime();
+  InvocationResult result = chain.proceed(request);
+  result.completion().onCompleted(completed ->
+          recordDuration(System.nanoTime() - started, completed));
+  return result;
+};
+----
+
+注册完成回调不会启动服务方法，也不会订阅响应流。
+手动使用执行器时，单值结果由 `start()` 启动，`SingleInvocationResult.value()` 返回同一个 Future，成功的 `null` 表示空值。
+流式结果通过 `StreamingInvocationResult.values()` 的唯一数据订阅启动消费。
+若应用已经使用 Micrometer，可直接接入 xref:observability.adoc[方法观测]。

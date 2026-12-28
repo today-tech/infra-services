@@ -7,7 +7,7 @@ ext {
   isSnapshot = version.endsWith('SNAPSHOT')
   isReleaseVersion = !isSnapshot
 
-  configProjects = [project(":infra-service-bom"), project(":infra-service-dependencies")]
+  configProjects = [project(":infra-service-bom"), project(":infra-service-dependencies"), project(":infra-service-docs")]
   starterProjects = project(":infra-starter").subprojects
   aggregateProjects = [project(":infra-service-build"), project(":infra-starter")]
   samplesProjects = project(":infra-service-samples").allprojects

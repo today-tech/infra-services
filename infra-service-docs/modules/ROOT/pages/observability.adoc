@@ -1,0 +1,50 @@
+= RPC 方法观测
+
+`infra-service-micrometer` 在调用端和提供端分别为一次方法调用创建 Micrometer Observation。
+例如一次 `pending(10)` 调用即使返回十个编号，客户端也只记录一次调用。取消订阅时，这次观测以 `CANCELLED` 结束。
+
+== 接入已有应用
+
+在需要观测的应用中加入 `cn.infra-tech:infra-service-micrometer`，记录指标时再加入 `io.micrometer:micrometer-core`。
+应用需要提供唯一可选用的 `ObservationRegistry` 并注册相应的 Handler。指标后端和追踪导出器由应用配置。
+
+在已经有 `MeterRegistry` 的配置类中，可以这样创建带有计时器的 Registry：
+
+[source,java]
+----
+@Component
+static ObservationRegistry observationRegistry(MeterRegistry meters) {
+  var registry = ObservationRegistry.create();
+  registry.observationConfig().observationHandler(DefaultMeterObservationHandler.builder(meters)
+          .includeActiveObservationLongTaskTimer(true).build());
+  return registry;
+}
+----
+
+满足条件后，自动配置根据类路径注册 `ObservationClientInterceptor` 和 `ObservationServiceInterceptor`。
+使用 `infra.service.observation.client.enabled` 和 `infra.service.observation.provider.enabled` 可以分别控制两端的自动配置。
+
+== 读懂两端的耗时
+
+[cols="2,3",options="header"]
+|===
+|计时器 |测量范围
+|`infra.service.client.requests` |从进入客户端方法拦截器到本地调用终止。单向通知只计到本地发送完成。
+|`infra.service.provider.requests` |从请求解码后进入服务端拦截器到方法结果终止，响应编码在此范围之外。
+|===
+
+按 `rpc.service`、`rpc.method` 和 `rpc.outcome` 查看同一方法的成功、错误、超时和取消分布。
+客户端出现 `TIMEOUT` 时，服务端可能记录 `CANCELLED`。两端的拦截器各自观察本地 `completion()`，不会额外订阅响应流。
+连接和协议帧指标由 `infra-service-remoting-micrometer` 负责。
+
+== 验证追踪传播
+
+跨进程追踪需要配置发送端和接收端的传播 Handler，它们通过 xref:rpc/metadata.adoc[调用元数据] 写入和提取父上下文。
+业务代码切换线程后还需要恢复上下文。不要把租户、凭据或 Trace ID 用作指标标签。
+
+以下测试使用 Local transport 和内存导出器，验证 `checkout` 调用 `price` 时四个 Span 的父子关系：
+
+[source,shell]
+----
+./gradlew :infra-service-micrometer:test --tests infra.service.micrometer.ServiceObservationIntegrationTests --console=plain
+----

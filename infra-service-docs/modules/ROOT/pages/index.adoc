@@ -1,0 +1,38 @@
+= 服务调用概述
+
+TODAY INFRA Services 让两个 Java 应用通过同一个服务接口通信。
+提供端实现接口并监听 TCP 端口，调用端通过服务 ID 查找地址，向该地址发送方法调用。
+两端可以先在本机使用静态地址，部署多个实例后再接入注册中心。
+
+本手册对应 Services `{infra-service-version}`，配套的 {today-framework-docs}[TODAY Infrastructure] 版本为 `{infra-version}`。
+ifeval::["{artifact-release-type}" == "snapshot"]
+当前是开发快照，示例与本次构建使用同一份源码。
+endif::[]
+
+== 从一个包裹编号开始
+
+调用 `parcels.label(7)` 时，客户端如何找到服务？读取两次返回值，会执行两次查询吗？
+xref:getting-started.adoc[快速入门] 用一个可以在本地运行的测试展示调用次数、返回结果和取消事件。
+已有两个应用时，可以直接按 xref:application.adoc[应用接入] 配置共享接口、提供端和调用端。
+
+== 按问题查阅
+
+[cols="2,3",options="header"]
+|===
+|我想了解 |阅读章节
+
+|什么时候发出请求，超时和取消如何传递？
+|xref:rpc/client.adoc[]、xref:rpc/remoting.adoc[]
+
+|哪些方法能被远程调用，怎样记录执行耗时？
+|xref:rpc/provider.adoc[]、xref:observability.adoc[]
+
+|如何传递租户标识，哪些数据只在进程内可见？
+|xref:rpc/metadata.adoc[]
+
+|如何配置多个地址，动态端口怎样注册和注销？
+|xref:discovery.adoc[]、xref:etcd.adoc[]
+|===
+
+在 {services-github}[项目仓库] 可以查看源码和开发计划。
+{services-github}/issues[反馈问题] 时请附上两端版本、交互类型和可复现的最小示例，并移除凭据。

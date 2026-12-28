@@ -10,6 +10,11 @@ The current plan is to first complete the foundational distributed service runti
 [![Apache License 2.0](https://img.shields.io/github/license/today-tech/infra-services?color=blue)](./LICENSE)
 [![Author](https://img.shields.io/badge/Author-TODAY-blue.svg)](https://github.com/TAKETODAY)
 
+## Reference manual
+
+The Chinese reference manual covers [your first RPC](infra-service-docs/modules/ROOT/pages/getting-started.adoc) and [setting up a client and provider](infra-service-docs/modules/ROOT/pages/application.adoc).
+Run `./gradlew :infra-service-docs:antora` from the repository root and open `infra-service-docs/build/site/index.html`. See the [documentation module](infra-service-docs/README.md) for authoring, verification, and packaging instructions.
+
 ## Product Positioning
 
 ```text
@@ -201,6 +206,7 @@ The repository and Gradle root project are named `infra-services`. Subprojects a
 TODAY INFRA Services
 ├── infra-service-bom
 ├── infra-service-dependencies
+├── infra-service-docs
 ├── infra-service-core
 ├── infra-service-api
 ├── infra-service-client

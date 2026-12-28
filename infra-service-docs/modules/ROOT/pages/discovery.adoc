@@ -1,0 +1,56 @@
+= 服务发现
+
+调用端通过 `DiscoveryClient` 把服务 ID 解析为一组 `ServiceInstance`。
+它可以从本地配置读取固定地址，也可以向注册中心查询。服务 ID 取自 xref:application.adoc[契约 JAR] 中的 `service.id`。
+
+== 先使用静态地址
+
+假设本机启动了两个包裹服务，分别监听 `9000` 和 `9001`。在调用端配置：
+
+[configprops,yaml]
+----
+infra:
+  service:
+    discovery:
+      simple:
+        instances:
+          parcels:
+            - host: 127.0.0.1
+              port: 9000
+            - host: 127.0.0.1
+              port: 9001
+----
+
+`SimpleDiscoveryClient` 从 `instances` 下读取列表，把键 `parcels` 设为每个实例的服务 ID。
+注入 `DiscoveryClient` 后，`getInstances("parcels")` 应返回两个实例。静态地址只描述配置，不能说明目标进程是否存活。
+
+== 查询与刷新
+
+[cols="2,2,2",options="header"]
+|===
+|操作 |异步，返回 `infra.util.concurrent.Future` |同步，在调用线程等待
+|查找实例 |`instances(serviceId)` |`getInstances(serviceId)`
+|列出服务 ID |`services()` |`getServices()`
+|探测发现来源 |`probe()` |`probeNow()`
+|===
+
+默认 RPC 客户端创建服务连接池时查询实例，之后默认每 10 秒刷新。上次查询尚未完成时跳过本轮。
+查询失败时保留上次成功的列表；查询成功且所有来源都返回空列表时，移除原有实例。
+
+== 组合多个来源
+
+默认的 `CompositeDiscoveryClient` 按优先级查询，遇到第一个非空列表就返回。
+例如同时启用 xref:etcd.adoc[etcd] 和静态发现时，默认先查 etcd。etcd 成功返回空列表时才查询静态配置；读取失败会结束本次查询。
+
+如果两个注册中心都提供有效实例，可以显式用 `AggregatingDiscoveryClient` 合并它们，再把静态地址放在最后：
+
+[source,java]
+----
+var registries = new AggregatingDiscoveryClient(List.of(east, west));
+var discovery = new CompositeDiscoveryClient(List.of(registries, simple));
+var instances = discovery.instances("parcels");
+----
+
+这里的 `east`、`west` 和 `simple` 是已有的发现客户端。
+异步聚合会同时查询两个注册中心，按传入顺序合并结果。同一主机名（忽略大小写）和端口只保留第一条记录。
+两边都成功且结果为空时才使用 `simple`。任意一边失败时，本次聚合失败。

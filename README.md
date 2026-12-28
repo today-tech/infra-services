@@ -10,6 +10,11 @@
 [![Apache License 2.0](https://img.shields.io/github/license/today-tech/infra-services?color=blue)](./LICENSE)
 [![Author](https://img.shields.io/badge/Author-TODAY-blue.svg)](https://github.com/TAKETODAY)
 
+## 参考手册
+
+从[快速入门](infra-service-docs/modules/ROOT/pages/getting-started.adoc)运行第一个 RPC 示例，或按[应用接入](infra-service-docs/modules/ROOT/pages/application.adoc)配置调用端和提供端。
+在仓库根目录运行 `./gradlew :infra-service-docs:antora`，打开 `infra-service-docs/build/site/index.html` 阅读完整手册。编写、验证与打包方式见[文档模块](infra-service-docs/README.md)。
+
 ## 产品定位
 
 ```text
@@ -205,6 +210,7 @@ TODAY INFRA
 TODAY INFRA Services
 ├── infra-service-bom
 ├── infra-service-dependencies
+├── infra-service-docs
 ├── infra-service-core
 ├── infra-service-api
 ├── infra-service-client

@@ -1,0 +1,40 @@
+= 交互模型与传输
+
+Remoting 负责连接、协议帧和消息传输。RPC 层负责将 Java 方法和返回类型映射到交互模型。
+以 xref:getting-started.adoc[包裹服务] 为例，先根据需要返回多少个结果、是否继续发送输入来选择模型。
+
+[cols="2,2,3",options="header"]
+|===
+|交互 |示例 |完成条件
+
+|Request-Response
+|`label(7)`
+|返回单值或空值，或者报告调用错误。普通 `void` 方法默认也使用这种方式。
+
+|Request-Stream
+|`pending(10)`
+|按下游需求逐项返回，直到流结束、失败或取消。
+
+|Request-Channel
+|`pack(Flux.just(7, 8))`
+|输入和输出分别流动，输出结束时终止调用。关闭输入后仍可以接收结果。
+
+|Fire-and-Forget
+|显式选择 `FIRE_AND_FORGET` 的 `notifyPickup(7)`
+|客户端只能确认本地发送完成。要确认业务处理成功，应使用有响应的交互。
+|===
+
+== 双向流的半关闭
+
+`pack` 接收包裹编号，每收到一个编号就返回一条装箱记录。发送方结束输入后，服务端再返回 `sealed`。
+在测试 `packWithExplicitFlowControl()` 中，客户端依次发送 `7` 和 `8`，调用 `halfClose()` 后继续接收，最终读到 `packed 7`、`packed 8`、`sealed`。
+
+当前双向方法使用单个带具体泛型的 `Flux<T>` 参数并返回 `Flux<R>`。
+首个 Payload 携带方法标识和调用元数据，后续每个 Payload 编码一个非空输入元素。
+接收端按需解码并释放每个 Payload。空输入也可以调用方法，输出取消或终止会停止剩余的输入订阅。
+
+== 选择传输
+
+* `infra-service-remoting-transport-local` 适合同一 JVM 内的测试，便于断言取消、拦截器事件和编解码结果。
+* `infra-service-remoting-transport-tcp` 是客户端和提供端 Starter 的默认传输。跨进程调用时需要配置可达的 xref:discovery.adoc[实例地址]。
+* `infra-service-remoting-transport-websocket` 提供 WebSocket 传输适配。使用自定义传输时需要在两端配置相匹配的连接与监听方式。

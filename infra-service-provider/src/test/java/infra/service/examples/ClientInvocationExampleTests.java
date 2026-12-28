@@ -86,6 +86,7 @@ public class ClientInvocationExampleTests {
    * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
    * @since 1.0 2026/12/26
    */
+  // tag::parcel-service[]
   @Service
   public interface ParcelService {
 
@@ -97,6 +98,7 @@ public class ClientInvocationExampleTests {
 
     void notifyPickup(int id);
   }
+  // end::parcel-service[]
 
   /**
    * Sends a final acknowledgement after all parcel IDs have been received.
@@ -179,10 +181,12 @@ public class ClientInvocationExampleTests {
     remoting.setRequestTimeout(TIMEOUT);
     channel = ClientInvocations.intercept(remoting, List.of(recordEvents()));
 
+    // tag::tenant[]
     ClientInterceptor tenant = (request, chain) -> {
       request.getMetadata().add("tenant-id", "shop-1");
       return chain.proceed(request);
     };
+    // end::tenant[]
     var invoker = new ServiceMethodInvoker(List.of(tenant), channel);
     parcels = new DefaultServiceProxyFactory(methods, invoker).getService(ParcelService.class);
   }
@@ -218,20 +222,24 @@ public class ClientInvocationExampleTests {
 
   @Test
   void observeOneCallTwice() {
+    // tag::observe-twice[]
     Mono<String> label = parcels.label(7);
     assertThat(label.block(TIMEOUT)).isEqualTo("parcel-7");
     assertThat(label.block(TIMEOUT)).isEqualTo("parcel-7");
     assertThat(events).containsExactly("start: label", "provider: shop-1", "received: parcel-7", "complete");
+    // end::observe-twice[]
   }
 
   @Test
   void requestTwoParcelsThenCancel() throws Exception {
+    // tag::cancel-stream[]
     StepVerifier.create(parcels.pending(10), 0)
             .thenRequest(1).expectNext(1)
             .thenRequest(1).expectNext(2)
             .thenCancel().verify(TIMEOUT);
     assertThat(cancelled.await(5, TimeUnit.SECONDS)).isTrue();
     assertThat(events).endsWith("received: 1", "received: 2", "cancel");
+    // end::cancel-stream[]
   }
 
   @Test

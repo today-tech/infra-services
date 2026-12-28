@@ -1,0 +1,38 @@
+= 调用元数据
+
+服务描述、实例元数据和调用元数据的作用范围不同。
+例如包裹服务的 ID `parcels` 写在共享 JAR 的服务描述中，机房 `zone=east` 可以随实例注册，而请求的租户 `shop-1` 只随本次 RPC 传输。
+
+== 在客户端写入
+
+xref:getting-started.adoc[入门测试] 中，客户端方法拦截器在继续调用前添加 `tenant-id`：
+
+[source,java]
+----
+include::example$ClientInvocationExampleTests.java[tag=tenant,indent=0]
+----
+
+`Metadata.add` 追加文本条目，`addBinary` 追加二进制条目。`get` 和 `getBinary` 分别取第一个同名、同类型的值。
+只允许一个值的字段可以使用 `set`，它会用一个文本值替换全部同名条目。
+
+== 在服务端读取
+
+在 `ServiceInterceptor` 中用 `request.getMetadata().get("tenant-id")` 读取租户。
+接收端在释放入站 Payload 前解码数据，`RemoteRequest` 持有独立的只读快照。
+异步任务可以继续读取快照，无需持有网络 `ByteBuf`。
+
+`request.setAttribute(name, value)` 只在本地调用链内共享对象。客户端的 attributes 不会出现在提供端。
+接收端必须独立验证租户和权限，不能仅凭客户端传来的标识授予访问权限。
+
+== 控制大小与传播范围
+
+默认 `DefaultMetadataCodec` 的上限是 64 个条目、编码后共 8 KiB，重复键和追踪字段也计入限制。
+两端应使用兼容的编解码器和限制。双向流只在首个 Payload 携带调用元数据。
+使用 xref:observability.adoc[追踪传播 Handler] 时，让 Handler 统一写入 `traceparent` 等字段，避免多个拦截器追加同名值。
+
+下面的测试同时验证业务字段、追踪上下文、并发隔离和流取消，无需启动外部 Collector：
+
+[source,shell]
+----
+./gradlew :infra-service-provider:test --tests infra.service.examples.MetadataTracingExampleTests --console=plain
+----
