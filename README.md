@@ -250,6 +250,8 @@ TODAY INFRA Services
 
 服务调用应用使用客户端 Starter：
 
+在仓库根目录运行 `./gradlew :infra-service-samples:build` 可构建全部示例。示例直接依赖仓库内的 Services 模块，不加入 `infra-service-bom`，也不会随 `publish` 或 `publishToMavenLocal` 发布。
+
 ```groovy
 dependencies {
   implementation platform("cn.infra-tech:infra-service-dependencies:$infraServiceVersion")

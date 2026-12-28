@@ -10,9 +10,9 @@ ext {
   configProjects = [project(":infra-service-bom"), project(":infra-service-dependencies")]
   starterProjects = project(":infra-starter").subprojects
   aggregateProjects = [project(":infra-service-build"), project(":infra-starter")]
-  javaProjects = subprojects - configProjects - starterProjects - aggregateProjects
-  samplesProjects = subprojects.findAll { it.path.startsWith(":infra-service-samples") }
-  moduleProjects = javaProjects - samplesProjects
+  samplesProjects = project(":infra-service-samples").allprojects
+  moduleProjects = subprojects - configProjects - starterProjects - aggregateProjects - samplesProjects
+  javaProjects = moduleProjects + samplesProjects.findAll { it.childProjects.isEmpty() }
 }
 
 configure(allprojects) {
@@ -46,7 +46,9 @@ configure(allprojects) {
 
 configure(javaProjects) {
   apply plugin: "java"
-  apply plugin: 'infra.application'
+  if (it in moduleProjects) {
+    apply plugin: 'infra.application'
+  }
   apply plugin: 'infra.service.conventions'
 
   if (it.hasProperty("code-coverage")) {

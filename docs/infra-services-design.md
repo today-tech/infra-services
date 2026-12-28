@@ -51,12 +51,14 @@ POM 的 `organization.name` 与 `organization.url` 写 `INFRA Tech` 和 `https:/
 | `infra-service-gateway` | 预留 `infra.service.gateway`；现有工程只有构建占位。 |
 | `infra-starter:infra-service-starter-client`、`infra-starter:infra-service-starter-provider` | 分别聚合调用方和提供方的依赖。`infra-starter` 只做分组，不发布工件。 |
 | `infra-service-build:infra-service-gradle-plugin` | `infra.service.gradle.plugin`：面向使用者的 Gradle 插件；`infra-service-build` 只聚合构建工具。 |
-| `infra-service-samples` | 独立示例构建，使用 `infra.service.samples.*` 或示例各自的业务包，依赖发布的工件。 |
+| `infra-service-samples` | 根构建中的示例，使用 `infra.service.samples.*` 或示例各自的业务包。通过 `project(...)` 依赖仓库内的模块，所有示例均不发布，也不纳入 `infra-service-bom`。 |
 
 上表中的 `.config`、`.codec` 等短写均相对同一行的主包名。示例子项目建议使用 `infra-service-sample-` 加明确用途：
 
 - `demo-registry` → `infra-service-sample-registry-app`；注册示例的 `api`、`server`、`discovery`、`registration` 子项目对应 `infra-service-sample-registry-{api,server,discovery,registration}`。`app` 是启动入口，`server` 是示例注册服务实现。
-- `demo-user-api`、`demo-user-rest`、`demo-user-service` → `infra-service-sample-user-api`、`infra-service-sample-user-consumer`、`infra-service-sample-user-provider`；`today-petclinic` → `infra-service-sample-petclinic`。示例间的 Gradle 分组可留在独立构建内。
+- `demo-user-api`、`demo-user-rest`、`demo-user-service` → `infra-service-sample-user-api`、`infra-service-sample-user-consumer`、`infra-service-sample-user-provider`；`today-petclinic` → `infra-service-sample-petclinic`。用户服务接口、提供方、消费方和注册中心启动入口归在 `:infra-service-samples:infra-service-samples-tests` 下。
+
+在仓库根目录执行 `./gradlew :infra-service-samples:build` 即可构建全部示例。用户服务接口示例直接提供 `META-INF/service-metadata.properties`，无需预先发布 Services Gradle 插件。新增或重命名服务接口时，同步更新 `service.interfaces`。
 
 ### 第三方集成目录
 
@@ -146,9 +148,9 @@ dependencies {
 
 ## 实施验收
 
-实施顺序：先定 Gradle 项目和发布坐标，再按模块移动 Java 包及资源，最后用独立示例验证消费、调用和注册。
+实施顺序：先定 Gradle 项目和发布坐标，再按模块移动 Java 包及资源，最后用仓库内的示例验证调用和注册。
 
-1. **构建及发布身份**：目录、Gradle 路径、BOM 约束、POM、Gradle 插件标记和 JAR manifest 对齐。以独立示例工程从本地发布仓库用新坐标解析，验证 BOM 对基础框架和 Services 都能提供版本。
+1. **构建及发布身份**：目录、Gradle 路径、BOM 约束、POM、Gradle 插件标记和 JAR manifest 对齐。用 `./gradlew publish publishToMavenLocal --dry-run` 检查发布任务中没有示例项目。验证已发布坐标时，另用外部工程从本地 Maven 仓库解析依赖，确认 BOM 对基础框架和 Services 都能提供版本。
 2. **类与资源归属**：每个包由一个生产 JAR 提供；检查自动配置和策略资源中的类名，确认 Gradle 插件生成的资源可被真实应用发现。
 3. **调用与注册**：用静态发现跑通两进程 TCP 调用，再用 Local 验证流式背压、取消及请求元数据。用示例注册服务验证启动注册、下线注销和部分失败清理。使用含与不含 Protobuf 的 classpath 验证可选参数编码。
 4. **能力说明**：README 首屏用 RPC、发现、注册介绍当前产品。动态配置标为实验，网关等对应实现有可运行示例后再进入产品能力列表。

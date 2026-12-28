@@ -244,6 +244,8 @@ Module responsibilities remain explicit:
 
 A service-calling application uses the client Starter:
 
+Run `./gradlew :infra-service-samples:build` from the repository root to build all samples against the local Services projects. The samples are excluded from `infra-service-bom`, `publish`, and `publishToMavenLocal`.
+
 ```groovy
 dependencies {
   implementation platform("cn.infra-tech:infra-service-dependencies:$infraServiceVersion")

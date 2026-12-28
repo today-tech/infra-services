@@ -1,30 +1,30 @@
+import infra.gradle.plugin.InfraApplicationPlugin
+
 description = "TODAY INFRA Services samples"
 
 configure(allprojects) {
   group = "cn.infra-tech.service.samples"
+  version = "1.0"
 
-  repositories {
-    mavenLocal()
-    mavenCentral()
-    maven { url = "https://central.sonatype.com/repository/maven-snapshots/" }
+  plugins.withId('java') {
+    apply plugin: 'java-library'
+    dependencies {
+      dependencyManagement platform(InfraApplicationPlugin.BOM_COORDINATES)
+    }
   }
 
-  configurations.configureEach {
-    resolutionStrategy {
-      cacheChangingModulesFor 0, "seconds"
-      cacheDynamicVersionsFor 0, "seconds"
+  pluginManager.withPlugin('infra.application') {
+    tasks.named('jar') {
+      archiveClassifier = 'plain'
     }
   }
 }
 
-configure(subprojects) {
-  apply plugin: 'java'
-  apply plugin: 'java-library'
-  apply plugin: 'cn.infra-tech.service'
-
-  java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+configure(allprojects.findAll { !it.childProjects.isEmpty() }) { aggregate ->
+  apply plugin: 'base'
+  ['clean', 'assemble', 'check', 'build'].each { taskName ->
+    tasks.named(taskName) {
+      dependsOn aggregate.childProjects.values().collect { "${it.path}:$taskName" }
+    }
   }
-
 }

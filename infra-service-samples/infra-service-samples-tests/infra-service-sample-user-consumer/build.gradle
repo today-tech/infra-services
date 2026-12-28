@@ -1,11 +1,12 @@
 description = "Demo Client"
 
+apply plugin: "infra.application"
 
 dependencies {
-  implementation "cn.infra-tech:infra-service-client"
-  implementation "cn.infra-tech:infra-service-remoting-transport-tcp"
+  implementation project(":infra-service-client")
+  implementation project(":infra-service-remoting-transport-tcp")
 
-  implementation project(":infra-service-samples-tests:infra-service-sample-user-api")
+  implementation project(":infra-service-samples:infra-service-samples-tests:infra-service-sample-user-api")
 
   implementation 'cn.infra-tech:infra-starter-webmvc'
   implementation 'cn.infra-tech:infra-starter-application'
@@ -15,6 +16,6 @@ dependencies {
 
   implementation "com.google.protobuf:protobuf-java"
 
-  implementation project(":infra-service-sample-registry-discovery")
+  implementation project(":infra-service-samples:infra-service-sample-registry-discovery")
 
 }

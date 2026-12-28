@@ -1,14 +1,9 @@
 description = "Demo Service Registry"
 
-apply plugin: "java"
 apply plugin: "infra.application"
 
-//infraJar {
-//  enabled = false
-//}
-
 dependencies {
-  implementation project(":infra-service-sample-registry-server")
+  implementation project(":infra-service-samples:infra-service-sample-registry-server")
 
   implementation 'cn.infra-tech:infra-starter-webmvc'
   implementation 'cn.infra-tech:infra-starter-netty-server'
