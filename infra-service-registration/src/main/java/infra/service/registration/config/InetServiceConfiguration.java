@@ -23,7 +23,7 @@ import infra.service.core.net.InetService;
 import infra.stereotype.Component;
 
 /**
- * Imported by registration adapters that need to resolve a local address.
+ * Provides local address resolution for all enabled registration adapters.
  *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0 2026/12/28

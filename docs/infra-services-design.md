@@ -124,7 +124,7 @@ Gradle 只用 `api` 暴露公开签名需要的依赖，例如 `ArgumentSerializ
 
 服务端自动配置由 `infra.service.server.enabled` 控制，默认开启。仅提供服务的应用可以关闭发现并启用 etcd 注册。客户端自动配置仍受发现开关控制，后续计划增加独立的 `infra.service.client.enabled`。默认客户端仍需要一个可用的实例来源（例如静态发现）。
 
-注册适配通过 `@Import(InetServiceConfiguration.class)` 绑定 `infra.service.inet.*`，应用可自定义 `InetService` Bean。仅引入 core 不会扫描网卡或写入环境属性。需要在启动时填充 `infra.app.hostname` 和 `infra.app.ip-address` 时，引入 `infra-service-registration` 并设置 `infra.service.inet.host-info-enabled=true`。已有应用配置优先。
+启用自动注册时，`AutoServiceRegistrationAutoConfiguration` 统一导入 `InetServiceConfiguration`，绑定 `infra.service.inet.*`。注册适配可直接注入 `InetService`，应用可提供自己的 Bean。创建默认 Bean 不会扫描网卡。需要在启动时填充 `infra.app.hostname` 和 `infra.app.ip-address` 时，引入 `infra-service-registration` 并设置 `infra.service.inet.host-info-enabled=true`。已有应用配置优先。
 
 - **依赖平台**：`infra-service-bom` 对齐同一批发布的 Services 运行库与 Starter。`infra-service-dependencies` 还导入 `cn.infra-tech:infra-bom` 和 Micrometer Tracing BOM，供需要同时管理基础框架版本的应用使用。
 - **Gradle 插件**：ID 为 `cn.infra-tech.service`，实现类为 `infra.service.gradle.plugin.InfraServicePlugin`，实现工件为 `infra-service-gradle-plugin`。插件应用基础框架的应用插件，导入 `infra-service-dependencies`，注册 `serviceMetadata`、`serviceApplication` 扩展和 `generateServiceMetadata` 任务。

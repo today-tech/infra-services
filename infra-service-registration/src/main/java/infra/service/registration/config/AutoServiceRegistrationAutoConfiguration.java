@@ -31,7 +31,7 @@ import infra.context.condition.ConditionalOnProperty;
  */
 @DisableDependencyInjection
 @Configuration(proxyBeanMethods = false)
-@Import(AutoServiceRegistrationConfiguration.class)
+@Import({ AutoServiceRegistrationConfiguration.class, InetServiceConfiguration.class })
 @ConditionalOnProperty(value = "infra.service.registration.enabled", matchIfMissing = true)
 public class AutoServiceRegistrationAutoConfiguration {
 

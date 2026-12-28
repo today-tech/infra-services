@@ -23,6 +23,7 @@ import java.time.Duration;
 import infra.app.Application;
 import infra.service.core.net.InetService;
 import infra.test.context.runner.ApplicationContextRunner;
+import infra.test.context.runner.AutoConfigurations;
 import infra.test.mock.env.MockEnvironment;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,10 +34,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class InetServiceConfigurationTests {
 
+  private final ApplicationContextRunner runner = new ApplicationContextRunner()
+          .withConfiguration(AutoConfigurations.of(AutoServiceRegistrationAutoConfiguration.class));
+
   @Test
   void registrationBindsAddressSelectionWithoutPublishingHostInfo() {
-    new ApplicationContextRunner().withUserConfiguration(InetServiceConfiguration.class)
-            .withPropertyValues("infra.service.inet.timeout=2", "infra.service.inet.preferred-networks[0]=192.168")
+    runner.withPropertyValues("infra.service.inet.timeout=2", "infra.service.inet.preferred-networks[0]=192.168")
             .run(context -> {
               assertThat(context).hasNotFailed().hasSingleBean(InetService.class);
               var properties = context.getBean(InetProperties.class);
@@ -45,6 +48,22 @@ class InetServiceConfigurationTests {
               assertThat(properties.isHostInfoEnabled()).isFalse();
               assertThat(context.getEnvironment().getPropertySources().contains("infraAppHostInfo")).isFalse();
             });
+  }
+
+  @Test
+  void disabledRegistrationSkipsAddressConfiguration() {
+    runner.withPropertyValues("infra.service.registration.enabled=false")
+            .run(context -> assertThat(context).hasNotFailed()
+                    .doesNotHaveBean(InetProperties.class).doesNotHaveBean(InetService.class));
+  }
+
+  @Test
+  void keepsApplicationProvidedInetService() {
+    var service = new InetService();
+    runner.withBean(InetService.class, () -> service).run(context -> {
+      assertThat(context).hasNotFailed().hasSingleBean(InetService.class);
+      assertThat(context.getBean(InetService.class)).isSameAs(service);
+    });
   }
 
   @Test

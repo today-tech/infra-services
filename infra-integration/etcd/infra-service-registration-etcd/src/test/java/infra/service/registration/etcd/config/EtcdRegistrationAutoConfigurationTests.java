@@ -28,6 +28,7 @@ import infra.service.discovery.etcd.EtcdDiscoveryProperties;
 import infra.service.discovery.etcd.config.EtcdDiscoveryAutoConfiguration;
 import infra.service.provider.ServiceProviderServer;
 import infra.service.provider.config.ServiceProviderAutoConfiguration;
+import infra.service.registration.config.AutoServiceRegistrationAutoConfiguration;
 import infra.service.registration.etcd.EtcdAutoServiceRegistration;
 import infra.service.registration.etcd.EtcdRegistrationFactory;
 import infra.service.registration.etcd.EtcdRegistrationProperties;
@@ -47,7 +48,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class EtcdRegistrationAutoConfigurationTests {
 
   private final ApplicationContextRunner runner = new ApplicationContextRunner().withConfiguration(
-          AutoConfigurations.of(EtcdRegistrationAutoConfiguration.class, EtcdDiscoveryAutoConfiguration.class));
+          AutoConfigurations.of(AutoServiceRegistrationAutoConfiguration.class,
+                  EtcdRegistrationAutoConfiguration.class, EtcdDiscoveryAutoConfiguration.class));
 
   @Test
   void requiresOptInAndHonorsGlobalRegistrationSwitch() {
