@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package infra.service.core.net;
+package infra.service.registration.config;
 
 import java.util.LinkedHashMap;
 
@@ -27,8 +27,11 @@ import infra.context.properties.source.ConfigurationPropertySources;
 import infra.core.Ordered;
 import infra.core.env.ConfigurableEnvironment;
 import infra.core.env.MapPropertySource;
+import infra.service.core.net.HostInfo;
 
 /**
+ * Supplies low-priority host properties only when explicitly requested.
+ *
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
  */
 public class HostInfoEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
@@ -42,19 +45,18 @@ public class HostInfoEnvironmentPostProcessor implements EnvironmentPostProcesso
 
   @Override
   public void postProcessEnvironment(ConfigurableEnvironment environment, Application application) {
-    HostInfo hostInfo = getFirstNonLoopbackHostInfo(environment);
+    if (!environment.getProperty(InetProperties.PREFIX + ".host-info-enabled", Boolean.class, false)) {
+      return;
+    }
+    InetProperties properties = new InetProperties();
+    ConfigurationPropertySources.attach(environment);
+    Binder.get(environment).bind(InetProperties.PREFIX, Bindable.ofInstance(properties));
+    HostInfo hostInfo = properties.createInetService().findFirstNonLoopbackHostInfo();
     LinkedHashMap<String, Object> map = new LinkedHashMap<>();
     map.put("infra.app.hostname", hostInfo.getHostname());
     map.put("infra.app.ip-address", hostInfo.getIpAddress());
     MapPropertySource propertySource = new MapPropertySource("infraAppHostInfo", map);
     environment.getPropertySources().addLast(propertySource);
-  }
-
-  private HostInfo getFirstNonLoopbackHostInfo(ConfigurableEnvironment environment) {
-    InetProperties target = new InetProperties();
-    ConfigurationPropertySources.attach(environment);
-    Binder.get(environment).bind(InetProperties.PREFIX, Bindable.ofInstance(target));
-    return new InetService(target).findFirstNonLoopbackHostInfo();
   }
 
 }

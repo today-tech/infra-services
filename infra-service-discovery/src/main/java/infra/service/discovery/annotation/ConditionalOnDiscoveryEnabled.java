@@ -26,7 +26,7 @@ import java.lang.annotation.Target;
 import infra.context.condition.ConditionalOnProperty;
 
 /**
- * Provides a more succinct conditional <code>infra.service.discovery.enabled</code>.
+ * Matches when {@code infra.service.discovery.enabled} is enabled or unset.
  *
  * @author Olga Maciaszek-Sharma
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>

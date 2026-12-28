@@ -19,8 +19,8 @@ package infra.service.core.net;
 import org.junit.jupiter.api.Test;
 
 import java.net.InetAddress;
-import java.util.Arrays;
-import java.util.Collections;
+import java.time.Duration;
+import java.util.List;
 
 import static org.assertj.core.api.BDDAssertions.then;
 
@@ -32,34 +32,32 @@ class InetServiceTests {
 
   @Test
   public void testGetFirstNonLoopbackHostInfo() {
-    InetService inetService = new InetService(new InetProperties());
+    InetService inetService = new InetService();
     then(inetService.findFirstNonLoopbackHostInfo()).isNotNull();
   }
 
   @Test
   public void testGetFirstNonLoopbackAddress() {
-    InetService inetService = new InetService(new InetProperties());
+    InetService inetService = new InetService();
     then(inetService.findFirstNonLoopbackAddress()).isNotNull();
   }
 
   @Test
   public void testConvert() throws Exception {
-    InetService inetService = new InetService(new InetProperties());
+    InetService inetService = new InetService();
     then(inetService.convertAddress(InetAddress.getByName("localhost"))).isNotNull();
   }
 
   @Test
   public void testHostInfo() {
-    InetService inetService = new InetService(new InetProperties());
+    InetService inetService = new InetService();
     HostInfo info = inetService.findFirstNonLoopbackHostInfo();
     then(info.getIpAddressAsInt()).isNotNull();
   }
 
   @Test
   public void testIgnoreInterface() {
-    InetProperties properties = new InetProperties();
-    properties.setIgnoredInterfaces(Arrays.asList("docker0", "veth.*"));
-    InetService inetService = new InetService(properties);
+    InetService inetService = inetService(List.of("docker0", "veth.*"), false, List.of());
 
     then(inetService.ignoreInterface("docker0")).isTrue().as("docker0 not ignored");
     then(inetService.ignoreInterface("vethAQI2QT")).as("vethAQI2QT0 not ignored").isTrue();
@@ -68,26 +66,20 @@ class InetServiceTests {
 
   @Test
   public void testDefaultIgnoreInterface() {
-    InetService inetService = new InetService(new InetProperties());
+    InetService inetService = new InetService();
     then(inetService.ignoreInterface("docker0")).as("docker0 ignored").isFalse();
   }
 
   @Test
   public void testSiteLocalAddresses() throws Exception {
-    InetProperties properties = new InetProperties();
-    properties.setUseOnlySiteLocalInterfaces(true);
-
-    InetService inetService = new InetService(properties);
+    InetService inetService = inetService(List.of(), true, List.of());
     then(inetService.isPreferredAddress(InetAddress.getByName("192.168.0.1"))).isTrue();
     then(inetService.isPreferredAddress(InetAddress.getByName("5.5.8.1"))).isFalse();
   }
 
   @Test
   public void testPreferredNetworksRegex() throws Exception {
-    InetProperties properties = new InetProperties();
-    properties.setPreferredNetworks(Arrays.asList("192.168.*", "10.0.*"));
-
-    InetService inetService = new InetService(properties);
+    InetService inetService = inetService(List.of(), false, List.of("192.168.*", "10.0.*"));
     then(inetService.isPreferredAddress(InetAddress.getByName("192.168.0.1"))).isTrue();
     then(inetService.isPreferredAddress(InetAddress.getByName("5.5.8.1"))).isFalse();
     then(inetService.isPreferredAddress(InetAddress.getByName("10.0.10.1"))).isTrue();
@@ -96,10 +88,7 @@ class InetServiceTests {
 
   @Test
   public void testPreferredNetworksSimple() throws Exception {
-    InetProperties properties = new InetProperties();
-    properties.setPreferredNetworks(Arrays.asList("192", "10.0"));
-
-    InetService inetService = new InetService(properties);
+    InetService inetService = inetService(List.of(), false, List.of("192", "10.0"));
     then(inetService.isPreferredAddress(InetAddress.getByName("192.168.0.1"))).isTrue();
     then(inetService.isPreferredAddress(InetAddress.getByName("5.5.8.1"))).isFalse();
     then(inetService.isPreferredAddress(InetAddress.getByName("10.255.10.1"))).isFalse();
@@ -108,13 +97,15 @@ class InetServiceTests {
 
   @Test
   public void testPreferredNetworksListIsEmpty() throws Exception {
-    InetProperties properties = new InetProperties();
-    properties.setPreferredNetworks(Collections.emptyList());
-    InetService inetService = new InetService(properties);
+    InetService inetService = new InetService();
     then(inetService.isPreferredAddress(InetAddress.getByName("192.168.0.1"))).isTrue();
     then(inetService.isPreferredAddress(InetAddress.getByName("5.5.8.1"))).isTrue();
     then(inetService.isPreferredAddress(InetAddress.getByName("10.255.10.1"))).isTrue();
     then(inetService.isPreferredAddress(InetAddress.getByName("10.0.10.1"))).isTrue();
+  }
+
+  private InetService inetService(List<String> ignored, boolean siteLocal, List<String> preferred) {
+    return new InetService(new HostInfo("localhost", "127.0.0.1"), Duration.ofSeconds(4), ignored, siteLocal, preferred);
   }
 
 }

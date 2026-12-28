@@ -33,6 +33,7 @@ import infra.service.provider.ServicesProvider;
 import infra.service.provider.config.ServiceProviderAutoConfiguration;
 import infra.service.registration.RegistrationLifecycle;
 import infra.service.registration.config.AutoServiceRegistrationAutoConfiguration;
+import infra.service.registration.config.InetServiceConfiguration;
 import infra.service.registration.etcd.EtcdAutoServiceRegistration;
 import infra.service.registration.etcd.EtcdRegistration;
 import infra.service.registration.etcd.EtcdRegistrationFactory;
@@ -53,7 +54,7 @@ import io.etcd.jetcd.Client;
 @ConditionalOnBooleanProperty(name = "infra.service.registration.etcd.enabled")
 @ConditionalOnMissingBean(EtcdAutoServiceRegistration.class)
 @EnableConfigurationProperties
-@Import(EtcdClientConfiguration.class)
+@Import({ EtcdClientConfiguration.class, InetServiceConfiguration.class })
 public final class EtcdRegistrationAutoConfiguration {
 
   @Component

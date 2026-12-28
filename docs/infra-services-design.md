@@ -31,15 +31,15 @@ POM 的 `organization.name` 与 `organization.url` 写 `INFRA Tech` 和 `https:/
 | 模块 | Java 包与职责 |
 | --- | --- |
 | `infra-service-bom`、`infra-service-dependencies` | 前者管理 Services 工件版本，后者导入前者和基础框架等依赖平台。无 Java 包。 |
-| `infra-service-core` | `infra.service.core`、`.net`：`ServiceInstance`、`Registration`、地址与本机网络信息。还提供 `infra.service.discovery.annotation` 中的发现条件。 |
+| `infra-service-core` | `infra.service.core`、`.net`：`ServiceInstance`、`Registration` 和按需查询本机网络信息的 `InetService`、`HostInfo`。仅依赖基础框架的 `infra-core`。 |
 | `infra-service-api` | `infra.service.api`：调用结果、调用元数据、服务接口与方法信息；`.rpc` 和 `.codec`：共享报文类型与 RPC 编解码契约。 |
 | `infra-service-client` | `infra.service.client`：代理、客户端拦截链、调用执行；`.annotation` 放 `@ServiceReference`，`.config` 放自动配置，`.codec` 放客户端请求编码与响应解码。 |
 | `infra-service-provider` | `infra.service.provider`：服务暴露、方法解析、服务端拦截链、执行与编解码；`.config` 放自动配置。 |
 | `infra-service-micrometer` | `infra.service.micrometer`：RPC 方法级 Observation、指标约定和追踪上下文传播；`.client`、`.provider` 分别接入两端拦截链，`.config` 放自动配置。 |
-| `infra-service-discovery` | `infra.service.discovery`、`.config`、`.simple`：`DiscoveryClient`、组合发现与静态实例配置。 |
+| `infra-service-discovery` | `infra.service.discovery`、`.annotation`、`.config`、`.simple`：`DiscoveryClient`、`@ConditionalOnDiscoveryEnabled`、组合发现与静态实例配置。 |
 | `infra-service-etcd` | `infra.service.etcd`、`.config`：共享 jetcd 客户端、连接设置、实例键和 JSON 格式。 |
 | [`infra-service-discovery-etcd`](../infra-integration/etcd/infra-service-discovery-etcd/README.md) | `infra.service.discovery.etcd`、`.config`：从 etcd v3 读取服务实例，提供发现自动配置。 |
-| `infra-service-registration` | `infra.service.registration`、`.config`、`.event`：`ServiceRegistry`、注册与注销的应用生命周期及事件。 |
+| `infra-service-registration` | `infra.service.registration`、`.config`、`.event`：`ServiceRegistry`、注册与注销的应用生命周期及事件、本机地址配置。 |
 | [`infra-service-registration-etcd`](../infra-integration/etcd/infra-service-registration-etcd/README.md) | `infra.service.registration.etcd`、`.config`：服务注册、续租、租约恢复和注销。 |
 | `infra-service-codec` | `infra.service.codec`：通用序列化契约；`.msgpack` 和 `.format`：MessagePack 读写、格式和异常。 |
 | `infra-service-remoting` | `infra.service.remoting`、`.transport` 等核心包：RSocket 协议实现、帧、连接与恢复、交互模型、传输接口。具体传输与 Micrometer 子包由各自模块提供。 |
@@ -118,11 +118,13 @@ Gradle 只用 `api` 暴露公开签名需要的依赖，例如 `ArgumentSerializ
 | 发现 | `infra.service.discovery.enabled`、`infra.service.discovery.simple.instances` |
 | 注册生命周期 | `infra.service.registration.enabled`、`infra.service.registration.fail-fast` |
 | etcd | `infra.service.etcd.endpoints`、`infra.service.etcd.prefix`、`infra.service.discovery.etcd.enabled`、`infra.service.registration.etcd.enabled`、`infra.service.registration.etcd.lease-ttl` |
-| 本地地址选择 | `infra.service.inet.use-only-site-local-interfaces` |
+| 本地地址选择 | `infra.service.inet.use-only-site-local-interfaces`、`infra.service.inet.host-info-enabled` |
 | MessagePack 策略属性 | `infra.service.codec.stringSizeLimit`、`infra.service.codec.stringCharset` |
 | 示例注册服务 | `infra.service.samples.registry.simple.uri` 配置注册中心地址；`infra.service.samples.registry.simple.path` 配置 HTTP 路径，默认 `/services`。 |
 
 服务端自动配置由 `infra.service.server.enabled` 控制，默认开启。仅提供服务的应用可以关闭发现并启用 etcd 注册。客户端自动配置仍受发现开关控制，后续计划增加独立的 `infra.service.client.enabled`。默认客户端仍需要一个可用的实例来源（例如静态发现）。
+
+注册适配通过 `@Import(InetServiceConfiguration.class)` 绑定 `infra.service.inet.*`，应用可自定义 `InetService` Bean。仅引入 core 不会扫描网卡或写入环境属性。需要在启动时填充 `infra.app.hostname` 和 `infra.app.ip-address` 时，引入 `infra-service-registration` 并设置 `infra.service.inet.host-info-enabled=true`。已有应用配置优先。
 
 - **依赖平台**：`infra-service-bom` 对齐同一批发布的 Services 运行库与 Starter。`infra-service-dependencies` 还导入 `cn.infra-tech:infra-bom` 和 Micrometer Tracing BOM，供需要同时管理基础框架版本的应用使用。
 - **Gradle 插件**：ID 为 `cn.infra-tech.service`，实现类为 `infra.service.gradle.plugin.InfraServicePlugin`，实现工件为 `infra-service-gradle-plugin`。插件应用基础框架的应用插件，导入 `infra-service-dependencies`，注册 `serviceMetadata`、`serviceApplication` 扩展和 `generateServiceMetadata` 任务。

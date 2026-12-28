@@ -15,7 +15,7 @@
  */
 
 /**
- * Annotations for activating configuration when service discovery is enabled.
+ * Conditions for activating configuration when service discovery is enabled.
  */
 @NullMarked
 package infra.service.discovery.annotation;
