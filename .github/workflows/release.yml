@@ -1,0 +1,135 @@
+name: Release
+
+on:
+  push:
+    tags: [ 'v*' ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-stage-release:
+    name: Build and Stage Release
+    if: github.repository == 'today-tech/infra-services' && !github.event.deleted
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release-version.outputs.version }}
+    steps:
+      - name: Checkout project sources
+        uses: actions/checkout@v7
+
+      - name: Read Release Version
+        id: release-version
+        uses: ./.github/actions/read-version
+
+      - name: Validate Release Version
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ steps.release-version.outputs.version }}
+        run: |
+          if [[ -z "$RELEASE_VERSION" || "$RELEASE_VERSION" == *SNAPSHOT || "$GITHUB_REF_NAME" != "v$RELEASE_VERSION" ]]; then
+            echo 'Release requires a v<version> tag matching a non-SNAPSHOT version in gradle.properties.' >&2
+            exit 1
+          fi
+          if grep -Eq '^[[:space:]]*infraVersion[[:space:]]*[=:].*-SNAPSHOT[[:space:]]*$' buildSrc/gradle.properties; then
+            echo 'Release requires a non-SNAPSHOT infraVersion in buildSrc/gradle.properties.' >&2
+            exit 1
+          fi
+
+      - name: Set Up Java and Gradle
+        uses: ./.github/actions/setup-java-gradle
+
+      - name: Build and Publish
+        id: publish
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SNAPSHOTS_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SNAPSHOTS_TOKEN }}
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          ORG_GRADLE_PROJECT_signingKeyId: ${{ secrets.SIGNID }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNPWD }}
+        run: ./gradlew --no-daemon --no-parallel publishToMavenCentral
+
+      - name: Upload release reports
+        if: always() && steps.publish.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-reports
+          path: |
+            build/maven-central-publishing/staging-repository/
+            build/maven-central-publishing/deployment-id.txt
+          if-no-files-found: error
+
+  publish-gradle-plugin:
+    name: Publish Gradle Plugin
+    needs: build-and-stage-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout project sources
+        uses: actions/checkout@v7
+
+      - name: Publish
+        uses: ./.github/actions/publish-gradle-plugin
+        with:
+          gradle-plugin-publish-key: ${{ secrets.GRADLE_PLUGIN_PUBLISH_KEY }}
+          gradle-plugin-publish-secret: ${{ secrets.GRADLE_PLUGIN_PUBLISH_SECRET }}
+          plugin-version: ${{ needs.build-and-stage-release.outputs.version }}
+          signing-keyId: ${{ secrets.SIGNID }}
+          signing-password: ${{ secrets.SIGNPWD }}
+          signing-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+
+  await-release-sync:
+    name: Await Release Sync (${{ matrix.check }})
+    needs: [ build-and-stage-release, publish-gradle-plugin ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        check: [ maven-central, plugin-service ]
+    steps:
+      - name: Checkout project sources
+        uses: actions/checkout@v7
+
+      - name: Download release reports
+        if: matrix.check == 'maven-central'
+        uses: actions/download-artifact@v8
+        with:
+          name: release-reports
+          path: release-reports
+
+      - name: Await Maven Central Sync
+        if: matrix.check == 'maven-central'
+        uses: ./.github/actions/await-maven-central
+        with:
+          version: ${{ needs.build-and-stage-release.outputs.version }}
+          staging-root: release-reports
+
+      - name: Await Plugin Portal
+        if: matrix.check == 'plugin-service'
+        uses: ./.github/actions/await-http-resource
+        with:
+          url: ${{ format('https://plugins.gradle.org/m2/cn/infra-tech/service/cn.infra-tech.service.gradle.plugin/{0}/cn.infra-tech.service.gradle.plugin-{0}.pom', needs.build-and-stage-release.outputs.version) }}
+
+  build-release-docs:
+    name: Build Versioned Documentation
+    needs: [ build-and-stage-release, await-release-sync ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project sources
+        uses: actions/checkout@v7
+
+      - name: Set Up Java and Gradle
+        uses: ./.github/actions/setup-java-gradle
+
+      - name: Build the documentation archive
+        run: ./gradlew --no-daemon :infra-service-docs:docsZip
+
+      - name: Upload versioned documentation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-${{ needs.build-and-stage-release.outputs.version }}
+          path: infra-service-docs/build/distributions/infra-services-${{ needs.build-and-stage-release.outputs.version }}-docs.zip
+          if-no-files-found: error

@@ -46,6 +46,7 @@ include 'infra-service-remoting-transport-tcp'
 include 'infra-service-remoting-transport-local'
 include 'infra-service-remoting-transport-websocket'
 
+include 'infra-service-build:infra-service-code-coverage'
 include 'infra-service-build:infra-service-gradle-plugin'
 
 include 'infra-service-samples:infra-service-sample-petclinic'

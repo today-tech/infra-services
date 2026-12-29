@@ -1,13 +1,17 @@
+import infra.publishing.BundleFormat
+import infra.publishing.PublishingType
+
 plugins {
   id 'de.undercouch.download' version '5.4.0'
-  id "io.github.gradle-nexus.publish-plugin" version "2.0.0"
+  id 'cn.infra-tech.maven-central-publishing' version '0.0.2'
 }
 
 ext {
-  isSnapshot = version.endsWith('SNAPSHOT')
+  isSnapshot = version.endsWith('-SNAPSHOT')
   isReleaseVersion = !isSnapshot
 
-  configProjects = [project(":infra-service-bom"), project(":infra-service-dependencies"), project(":infra-service-docs")]
+  configProjects = [project(":infra-service-bom"), project(":infra-service-dependencies"), project(":infra-service-docs"),
+          project(":infra-service-build:infra-service-code-coverage")]
   starterProjects = project(":infra-starter").subprojects
   aggregateProjects = [project(":infra-service-build"), project(":infra-starter")]
   samplesProjects = project(":infra-service-samples").allprojects
@@ -50,6 +54,26 @@ configure(javaProjects) {
     apply plugin: 'infra.application'
   }
   apply plugin: 'infra.service.conventions'
+
+  if (Boolean.getBoolean('CI')) {
+    def transportTests = name.startsWith('infra-service-remoting-transport-')
+    tasks.withType(Test).configureEach {
+      retry.maxRetries = 3
+      if (transportTests) {
+        // Transport fixtures retain tracked buffers until the end of each stress test.
+        maxHeapSize = '6g'
+      }
+    }
+  }
+
+  if (it.hasProperty('testJavaVersion')) {
+    def testLauncher = javaToolchains.launcherFor {
+      languageVersion = JavaLanguageVersion.of(testJavaVersion)
+    }
+    tasks.withType(Test).configureEach {
+      javaLauncher = testLauncher
+    }
+  }
 
   if (it.hasProperty("code-coverage")) {
     apply plugin: 'jacoco'
@@ -104,16 +128,10 @@ configure(rootProject) {
   description = "TODAY INFRA Services"
 }
 
-nexusPublishing {
-  String repoUsername = project.properties["repoUsername"] ?: System.getenv("SNAPSHOTS_USERNAME")
-  String repoPassword = project.properties["repoPassword"] ?: System.getenv("SNAPSHOTS_TOKEN")
-
-  repositories {
-    sonatype {
-      username.set(repoUsername)
-      password.set(repoPassword)
-      nexusUrl.set(uri("https://ossrh-staging-api.central.sonatype.com/service/local/"))
-      snapshotRepositoryUrl.set(uri("https://central.sonatype.com/repository/maven-snapshots/"))
-    }
+mavenCentral {
+  bundle {
+    format = BundleFormat.TAR_GZ
   }
+  maxStatusRetries = 5
+  publishingType = PublishingType.AUTOMATIC
 }

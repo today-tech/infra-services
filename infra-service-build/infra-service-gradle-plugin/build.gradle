@@ -1,9 +1,13 @@
 plugins {
   id "java-gradle-plugin"
-//  id "com.gradle.plugin-publish" version "1.3.1"
+  id "com.gradle.plugin-publish" version "2.2.1" apply false
 }
 
 description = "TODAY INFRA Services Applications Gradle Plugins"
+
+if (providers.gradleProperty('portalPublishing').map { it.toBoolean() }.getOrElse(false)) {
+  apply plugin: 'com.gradle.plugin-publish'
+}
 
 dependencies {
   api 'cn.infra-tech:infra-core'

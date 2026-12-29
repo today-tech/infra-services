@@ -1,0 +1,58 @@
+name: Await Maven Central Sync
+description: 'Waits for the staged release POMs and main JARs to be available on Maven Central.'
+
+inputs:
+  version:
+    description: 'Release version to await'
+    required: true
+  staging-root:
+    description: 'Directory containing the downloaded staging repository'
+    required: true
+  base-url:
+    description: 'Base URL of the Maven Central repository'
+    required: false
+    default: 'https://repo.maven.apache.org/maven2/'
+
+runs:
+  using: composite
+  steps:
+    - name: Await Maven Central sync
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        STAGING_ROOT: ${{ inputs.staging-root }}
+        BASE_URL: ${{ inputs.base-url }}
+      run: |
+        set -euo pipefail
+
+        cd "$STAGING_ROOT/staging-repository"
+        mapfile -t relative_paths < <(
+          find . -type f -path "*/${VERSION}/*" \
+            \( -name '*.jar' -o -name '*.pom' \) \
+            ! -name '*-sources.jar' ! -name '*-javadoc.jar' \
+            | sed 's#^\./##' | sort
+        )
+        if [[ ${#relative_paths[@]} -eq 0 ]]; then
+          echo "No staged artifacts found for version ${VERSION}" >&2
+          exit 1
+        fi
+
+        echo "Awaiting ${#relative_paths[@]} artifacts for version ${VERSION} on Maven Central"
+        pending=("${relative_paths[@]}")
+        while (( ${#pending[@]} > 0 )); do
+          next=()
+          for relative in "${pending[@]}"; do
+            if curl --fail --head --location --silent --show-error \
+                --connect-timeout 10 --max-time 30 "${BASE_URL%/}/${relative}" > /dev/null 2>&1; then
+              echo "available: ${relative}"
+            else
+              next+=("${relative}")
+            fi
+          done
+          pending=("${next[@]}")
+          if (( ${#pending[@]} > 0 )); then
+            echo "${#pending[@]} artifact(s) pending, retrying in 60s..."
+            sleep 60
+          fi
+        done
+        echo "All ${#relative_paths[@]} artifacts for version ${VERSION} are available on Maven Central"

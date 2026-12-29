@@ -2,10 +2,24 @@ name: CI
 
 on:
   push:
+    paths-ignore: &ignored-paths
+      - 'infra-service-samples/**'
+      - '**/README.md'
+      - '**/README.en.md'
+      - 'CHANGELOG.md'
+      - 'CONTRIBUTING.md'
+      - 'AGENTS.md'
+      - 'infra-service-docs/**'
+      - 'docs/**'
+      - '.run/**'
+      - '.idea/**'
+      - '.gitignore'
+      - '.editorconfig'
     branches:
       - master
 
   pull_request:
+    paths-ignore: *ignored-paths
     branches:
       - master
       - 'dev/**'
@@ -17,6 +31,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   check:
     if: github.repository_owner == 'today-tech'
@@ -24,25 +41,17 @@ jobs:
     timeout-minutes: 60
     strategy:
       matrix:
-        os: [ ubuntu-latest, macOS-latest ] #, windows-latest
-        java:
-          - version: 21
-            toolchain: true
-          - version: 24
-            toolchain: true
+        os: [ ubuntu-latest, macos-latest ]
+        java: [ 21, 25 ]
       fail-fast: false
       max-parallel: 4
-    name: JDK ${{ matrix.java.version }} on ${{ matrix.os }}
+    name: JDK ${{ matrix.java }} on ${{ matrix.os }}
 
     steps:
       - name: Checkout project sources
-        uses: actions/checkout@v4.1.2
+        uses: actions/checkout@v7
 
       - name: Build
-        id: build
         uses: ./.github/actions/building
         with:
-          java-early-access: ${{ matrix.java.early-access || 'false' }}
-          java-distribution: ${{ matrix.java.distribution }}
-          java-toolchain: ${{ matrix.java.toolchain }}
-          java-version: ${{ matrix.java.version }}
+          java-version: ${{ matrix.java }}
