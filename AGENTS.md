@@ -61,12 +61,12 @@
 
 ### Issue tracker
 
-Issue 和规格放在 `today-tech/infra-services` 的 GitHub Issues；读取或发布时参见 `docs/agents/issue-tracker.md`。
+Issue 和规格放在 `today-tech/infra-services` 的 GitHub Issues；读取或发布时参见 `src/docs/agents/issue-tracker.md`。
 
 ### Triage labels
 
-分流 issue 时，按 `docs/agents/triage-labels.md` 将标准角色映射到 GitHub 标签。
+分流 issue 时，按 `src/docs/agents/triage-labels.md` 将标准角色映射到 GitHub 标签。
 
 ### Domain docs
 
-领域文档采用单上下文（single-context）布局；探索代码前，按 `docs/agents/domain.md` 查阅术语表和相关 ADR。
+领域文档采用单上下文（single-context）布局；探索代码前，按 `src/docs/agents/domain.md` 查阅术语表和相关 ADR。

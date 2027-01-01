@@ -10,7 +10,7 @@ on:
       - 'CONTRIBUTING.md'
       - 'AGENTS.md'
       - 'infra-service-docs/**'
-      - 'docs/**'
+      - 'src/docs/**'
       - '.run/**'
       - '.idea/**'
       - '.gitignore'

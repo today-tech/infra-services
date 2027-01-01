@@ -200,7 +200,7 @@ TODAY INFRA
 - Testcontainers、集成测试和本地多服务运行工具；
 - Java 以外语言的协议互操作。
 
-第三方集成放在 `infra-integration/<系统名>/` 下，按服务发现、注册、动态配置等能力拆分模块。各模块自行管理第三方客户端依赖。适配模块应在具备真实使用场景和端到端测试后加入构建，Gradle 会自动将其纳入 `infra-service-bom`。详见[第三方集成目录](docs/infra-services-design.md#第三方集成目录)。
+第三方集成放在 `infra-integration/<系统名>/` 下，按服务发现、注册、动态配置等能力拆分模块。各模块自行管理第三方客户端依赖。适配模块应在具备真实使用场景和端到端测试后加入构建，Gradle 会自动将其纳入 `infra-service-bom`。详见[第三方集成目录](src/docs/infra-services-design.md#第三方集成目录)。
 
 ## 模块规划
 

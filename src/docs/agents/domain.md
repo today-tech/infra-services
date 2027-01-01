@@ -1,10 +1,10 @@
 # 领域文档
 
-本仓库采用单上下文（single-context）布局。领域术语表放在仓库根目录的 `GLOSSARY.md`，架构决策记录（ADR）放在 `docs/adr/`。
+本仓库采用单上下文（single-context）布局。领域术语表放在仓库根目录的 `GLOSSARY.md`，架构决策记录（ADR）放在 `src/docs/adr/`。
 
 ## 探索前查阅
 
-先读 `GLOSSARY.md`，再读 `docs/adr/` 中与当前工作相关的 ADR。文件不存在时直接继续；由 `domain-modeling` 在首次确定术语或有决策需要记录时创建。
+先读 `GLOSSARY.md`，再读 `src/docs/adr/` 中与当前工作相关的 ADR。文件不存在时直接继续；由 `domain-modeling` 在首次确定术语或有决策需要记录时创建。
 
 ## 使用术语和决策
 

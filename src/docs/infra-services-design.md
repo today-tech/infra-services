@@ -38,9 +38,9 @@ POM 的 `organization.name` 与 `organization.url` 写 `INFRA Tech` 和 `https:/
 | `infra-service-micrometer` | `infra.service.micrometer`：RPC 方法级 Observation、指标约定和追踪上下文传播；`.client`、`.provider` 分别接入两端拦截链，`.config` 放自动配置。 |
 | `infra-service-discovery` | `infra.service.discovery`、`.annotation`、`.config`、`.simple`：`DiscoveryClient`、`@ConditionalOnDiscoveryEnabled`、组合发现与静态实例配置。 |
 | `infra-service-etcd` | `infra.service.etcd`、`.config`：共享 jetcd 客户端、连接设置、实例键和 JSON 格式。 |
-| [`infra-service-discovery-etcd`](../infra-integration/etcd/infra-service-discovery-etcd/README.md) | `infra.service.discovery.etcd`、`.config`：从 etcd v3 读取服务实例，提供发现自动配置。 |
+| [`infra-service-discovery-etcd`](../../infra-integration/etcd/infra-service-discovery-etcd/README.md) | `infra.service.discovery.etcd`、`.config`：从 etcd v3 读取服务实例，提供发现自动配置。 |
 | `infra-service-registration` | `infra.service.registration`、`.annotation`、`.config`、`.event`：`ServiceRegistry`、`@ConditionalOnRegistrationEnabled`、注册与注销的应用生命周期及事件、本机地址配置。 |
-| [`infra-service-registration-etcd`](../infra-integration/etcd/infra-service-registration-etcd/README.md) | `infra.service.registration.etcd`、`.config`：服务注册、续租、租约恢复和注销。 |
+| [`infra-service-registration-etcd`](../../infra-integration/etcd/infra-service-registration-etcd/README.md) | `infra.service.registration.etcd`、`.config`：服务注册、续租、租约恢复和注销。 |
 | `infra-service-codec` | `infra.service.codec`：通用序列化契约；`.msgpack` 和 `.format`：MessagePack 读写、格式和异常。 |
 | `infra-service-remoting` | `infra.service.remoting`、`.transport` 等核心包：RSocket 协议实现、帧、连接与恢复、交互模型、传输接口。具体传输与 Micrometer 子包由各自模块提供。 |
 | `infra-service-remoting-transport-tcp` | `infra.service.remoting.transport.tcp` 和 `infra.service.remoting.transport.netty` 及其子包：TCP 适配。 |
@@ -116,7 +116,7 @@ Gradle 只用 `api` 暴露公开签名需要的依赖，例如 `ArgumentSerializ
 | --- | --- |
 | 客户端 | `infra.service.client.request-timeout` |
 | 服务端 | `infra.service.server.enabled`、`infra.service.server.port`、`infra.service.server.resume.enabled` |
-| [RPC 观测](../infra-service-micrometer/README.md) | `infra.service.observation.enabled`、`infra.service.observation.client.enabled`、`infra.service.observation.provider.enabled` |
+| [RPC 观测](../../infra-service-micrometer/README.md) | `infra.service.observation.enabled`、`infra.service.observation.client.enabled`、`infra.service.observation.provider.enabled` |
 | 发现 | `infra.service.discovery.enabled`、`infra.service.discovery.simple.instances` |
 | 注册生命周期 | `infra.service.registration.enabled`、`infra.service.registration.fail-fast` |
 | etcd | `infra.service.etcd.endpoints`、`infra.service.etcd.prefix`、`infra.service.discovery.etcd.enabled`、`infra.service.registration.etcd.enabled`、`infra.service.registration.etcd.lease-ttl` |
