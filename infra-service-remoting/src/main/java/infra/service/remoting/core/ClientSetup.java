@@ -16,44 +16,12 @@
 
 package infra.service.remoting.core;
 
-import java.nio.channels.ClosedChannelException;
-
 import infra.service.remoting.Connection;
 import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
-import reactor.core.Disposable;
 import reactor.core.publisher.Mono;
 import reactor.util.function.Tuple2;
-import reactor.util.function.Tuples;
 
 abstract class ClientSetup {
 
   abstract Mono<Tuple2<ByteBuf, Connection>> init(Connection connection);
-}
-
-class DefaultClientSetup extends ClientSetup {
-
-  @Override
-  Mono<Tuple2<ByteBuf, Connection>> init(Connection connection) {
-    return Mono.create(sink -> sink.onRequest(__ -> sink.success(Tuples.of(Unpooled.EMPTY_BUFFER, connection))));
-  }
-}
-
-class ResumableClientSetup extends ClientSetup {
-
-  @Override
-  Mono<Tuple2<ByteBuf, Connection>> init(Connection connection) {
-    return Mono.create(sink -> {
-      sink.onRequest(__ -> new SetupHandlingConnection(connection, sink));
-
-      Disposable subscribe = connection.onClose()
-              .doFinally(__ -> sink.error(new ClosedChannelException()))
-              .subscribe();
-      sink.onCancel(() -> {
-        subscribe.dispose();
-        connection.dispose();
-        connection.receive().subscribe();
-      });
-    });
-  }
 }

@@ -16,7 +16,10 @@
 
 package infra.service.remoting.frame;
 
-public class VersionCodec {
+public final class VersionCodec {
+
+  private VersionCodec() {
+  }
 
   public static int encode(int major, int minor) {
     return (major << 16) | (minor & 0xFFFF);

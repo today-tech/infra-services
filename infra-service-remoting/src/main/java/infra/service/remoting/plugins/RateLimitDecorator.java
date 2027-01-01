@@ -40,7 +40,7 @@ import reactor.core.publisher.Flux;
  *
  * @since 1.0
  */
-public class RateLimitDecorator implements ChannelDecorator {
+public final class RateLimitDecorator implements ChannelDecorator {
 
   private final int highTide;
 

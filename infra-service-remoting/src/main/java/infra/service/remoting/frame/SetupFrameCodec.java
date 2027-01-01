@@ -26,7 +26,7 @@ import io.netty.buffer.ByteBufAllocator;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 
-public class SetupFrameCodec {
+public final class SetupFrameCodec {
   /**
    * A flag used to indicate that the client requires connection resumption, if possible (the frame
    * contains a Resume Identification Token)
@@ -43,6 +43,9 @@ public class SetupFrameCodec {
   private static final int KEEPALIVE_MAX_LIFETIME_FIELD_OFFSET = KEEPALIVE_INTERVAL_FIELD_OFFSET + Integer.BYTES;
 
   private static final int VARIABLE_DATA_OFFSET = KEEPALIVE_MAX_LIFETIME_FIELD_OFFSET + Integer.BYTES;
+
+  private SetupFrameCodec() {
+  }
 
   public static ByteBuf encode(
           final ByteBufAllocator allocator,

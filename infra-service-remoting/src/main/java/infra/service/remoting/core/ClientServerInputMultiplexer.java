@@ -183,15 +183,14 @@ class ClientServerInputMultiplexer implements CoreSubscriber<ByteBuf>, Closeable
   }
 
   int incrementAndGetCheckingState() {
-    int prev, next;
     for (; ; ) {
-      prev = this.state;
+      int prev = this.state;
 
       if (prev == Integer.MIN_VALUE) {
         return prev;
       }
 
-      next = prev + 1;
+      int next = prev + 1;
       if (STATE.compareAndSet(this, prev, next)) {
         return next;
       }

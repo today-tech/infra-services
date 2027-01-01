@@ -24,7 +24,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class MethodIdGenerator {
+public final class MethodIdGenerator {
+
+  private MethodIdGenerator() {
+  }
 
   public static Map<Method, Integer> generateMethodIds(Set<Class<?>> serviceInterfaces) {
     List<Method> allMethods = new ArrayList<>();

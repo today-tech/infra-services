@@ -53,6 +53,9 @@ final class SendUtils {
 
   static final Context DISCARD_CONTEXT = Operators.enableOnDiscard(null, DROPPED_ELEMENTS_CONSUMER);
 
+  private SendUtils() {
+  }
+
   static void sendReleasingPayload(int streamId, FrameType frameType, int mtu, Payload payload,
           Connection connection, ByteBufAllocator allocator, boolean requester) {
 

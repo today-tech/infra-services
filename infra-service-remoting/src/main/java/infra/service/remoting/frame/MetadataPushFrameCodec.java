@@ -21,7 +21,10 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import io.netty.util.IllegalReferenceCountException;
 
-public class MetadataPushFrameCodec {
+public final class MetadataPushFrameCodec {
+
+  private MetadataPushFrameCodec() {
+  }
 
   public static ByteBuf encodeReleasingPayload(ByteBufAllocator allocator, Payload payload) {
     if (!payload.hasMetadata()) {

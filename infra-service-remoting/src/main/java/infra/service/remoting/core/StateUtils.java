@@ -20,6 +20,9 @@ import java.util.concurrent.atomic.AtomicLongFieldUpdater;
 
 final class StateUtils {
 
+  private StateUtils() {
+  }
+
   /** Volatile Long Field bit mask that allows extract flags stored in the field */
   static final long FLAGS_MASK =
           0b111111111111111111111111111111111_0000000000000000000000000000000L;
@@ -461,21 +464,20 @@ final class StateUtils {
 
   static <T> long addRequestN(
           AtomicLongFieldUpdater<T> updater, T instance, long toAdd, boolean markPrepared) {
-    long currentState, flags, requestN, nextRequestN;
     for (; ; ) {
-      currentState = updater.get(instance);
+      long currentState = updater.get(instance);
 
       if (currentState == TERMINATED_STATE) {
         return TERMINATED_STATE;
       }
 
-      requestN = currentState & REQUEST_MASK;
+      long requestN = currentState & REQUEST_MASK;
       if (requestN == REQUEST_MASK) {
         return currentState;
       }
 
-      flags = (currentState & FLAGS_MASK) | (markPrepared ? READY_TO_SEND_FIRST_FRAME_FLAG : 0);
-      nextRequestN = addRequestN(requestN, toAdd);
+      long flags = (currentState & FLAGS_MASK) | (markPrepared ? READY_TO_SEND_FIRST_FRAME_FLAG : 0);
+      long nextRequestN = addRequestN(requestN, toAdd);
 
       if (updater.compareAndSet(instance, currentState, nextRequestN | flags)) {
         return currentState;

@@ -298,7 +298,7 @@ public enum FrameType {
     return Flags.IS_REQUEST_TYPE == (flags & Flags.IS_REQUEST_TYPE);
   }
 
-  private static class Flags {
+  private static final class Flags {
     private static final int EMPTY = 0b00000;
     private static final int CAN_HAVE_DATA = 0b10000;
     private static final int CAN_HAVE_METADATA = 0b01000;

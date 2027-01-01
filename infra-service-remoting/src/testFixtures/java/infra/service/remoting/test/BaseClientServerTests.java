@@ -30,7 +30,7 @@ import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-public abstract class BaseClientServerTest<T extends ClientSetupRule<?, ?>> {
+public abstract class BaseClientServerTests<T extends ClientSetupRule<?, ?>> {
   public final T setup = createClientServer();
 
   protected abstract T createClientServer();

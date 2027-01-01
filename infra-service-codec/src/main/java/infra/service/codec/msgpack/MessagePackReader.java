@@ -25,6 +25,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -402,28 +403,22 @@ public class MessagePackReader implements Readable {
     if (!ext.isTimestampType()) {
       throw unexpectedExtension("Timestamp", EXT_TIMESTAMP, ext.getType());
     }
-    switch (ext.getLength()) {
-      case 4: {
-        // Need to convert Java's int (int32) to uint32
-        long u32 = readInt32() & 0xffffffffL;
-        return Instant.ofEpochSecond(u32);
-      }
-      case 8: {
+    return switch (ext.getLength()) {
+      case 4 -> Instant.ofEpochSecond(Integer.toUnsignedLong(readInt32()));
+      case 8 -> {
         long data64 = readInt64();
         int nsec = (int) (data64 >>> 34);
         long sec = data64 & 0x00000003ffffffffL;
-        return Instant.ofEpochSecond(sec, nsec);
+        yield Instant.ofEpochSecond(sec, nsec);
       }
-      case 12: {
-        // Need to convert Java's int (int32) to uint32
-        long nsecU32 = readInt32() & 0xffffffffL;
+      case 12 -> {
+        long nsecU32 = Integer.toUnsignedLong(readInt32());
         long sec = readInt64();
-        return Instant.ofEpochSecond(sec, nsecU32);
+        yield Instant.ofEpochSecond(sec, nsecU32);
       }
-      default:
-        throw new MessageFormatException("Timestamp extension type (%d) expects 4, 8, or 12 bytes of payload but got %d bytes"
-                .formatted(EXT_TIMESTAMP, ext.getLength()));
-    }
+      default -> throw new MessageFormatException("Timestamp extension type (%d) expects 4, 8, or 12 bytes of payload but got %d bytes"
+              .formatted(EXT_TIMESTAMP, ext.getLength()));
+    };
   }
 
   @Override
@@ -529,45 +524,18 @@ public class MessagePackReader implements Readable {
 
   public ExtensionTypeHeader readExtensionTypeHeader() {
     byte b = readInt8();
-    switch (b) {
-      case FIXEXT1: {
-        byte type = readInt8();
-        return new ExtensionTypeHeader(type, 1);
-      }
-      case FIXEXT2: {
-        byte type = readInt8();
-        return new ExtensionTypeHeader(type, 2);
-      }
-      case FIXEXT4: {
-        byte type = readInt8();
-        return new ExtensionTypeHeader(type, 4);
-      }
-      case FIXEXT8: {
-        byte type = readInt8();
-        return new ExtensionTypeHeader(type, 8);
-      }
-      case FIXEXT16: {
-        byte type = readInt8();
-        return new ExtensionTypeHeader(type, 16);
-      }
-      case EXT8: {
-        int length = readNextLength8();
-        byte type = readInt8();
-        return new ExtensionTypeHeader(type, length);
-      }
-      case EXT16: {
-        int length = readNextLength16();
-        byte type = readInt8();
-        return new ExtensionTypeHeader(type, length);
-      }
-      case EXT32: {
-        int length = readNextLength32();
-        byte type = readInt8();
-        return new ExtensionTypeHeader(type, length);
-      }
-    }
-
-    throw unexpected("Ext", b);
+    int length = switch (b) {
+      case FIXEXT1 -> 1;
+      case FIXEXT2 -> 2;
+      case FIXEXT4 -> 4;
+      case FIXEXT8 -> 8;
+      case FIXEXT16 -> 16;
+      case EXT8 -> readNextLength8();
+      case EXT16 -> readNextLength16();
+      case EXT32 -> readNextLength32();
+      default -> throw unexpected("Ext", b);
+    };
+    return new ExtensionTypeHeader(readInt8(), length);
   }
 
   /**
@@ -722,7 +690,7 @@ public class MessagePackReader implements Readable {
     }
     else {
       String name = format.getValueType().name();
-      String typeName = name.charAt(0) + name.substring(1).toLowerCase();
+      String typeName = name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT);
       return new MessageTypeException(String.format("Expected %s, but got %s (%02x)", expected, typeName, b));
     }
   }

@@ -39,9 +39,12 @@ import static infra.service.remoting.core.StateUtils.markReassembled;
 import static infra.service.remoting.core.StateUtils.markReassembling;
 import static infra.service.remoting.frame.FrameLengthCodec.FRAME_LENGTH_MASK;
 
-class ReassemblyUtils {
+final class ReassemblyUtils {
 
   static final String ILLEGAL_REASSEMBLED_PAYLOAD_SIZE = "Reassembled payload size went out of allowed %s bytes";
+
+  private ReassemblyUtils() {
+  }
 
   @SuppressWarnings("ConstantConditions")
   static void release(RequesterFrameHandler framesHolder, long state) {

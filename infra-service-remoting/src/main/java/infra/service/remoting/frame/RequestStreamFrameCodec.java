@@ -22,9 +22,10 @@ import infra.service.remoting.Payload;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 
-public class RequestStreamFrameCodec {
+public final class RequestStreamFrameCodec {
 
-  private RequestStreamFrameCodec() { }
+  private RequestStreamFrameCodec() {
+  }
 
   public static ByteBuf encodeReleasingPayload(
           ByteBufAllocator allocator, int streamId, long initialRequestN, Payload payload) {

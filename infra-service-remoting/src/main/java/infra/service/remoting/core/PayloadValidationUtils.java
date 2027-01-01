@@ -30,6 +30,9 @@ final class PayloadValidationUtils {
   static final String INVALID_PAYLOAD_ERROR_MESSAGE =
           "The payload is too big to be send as a single frame with a max frame length %s. Consider enabling fragmentation.";
 
+  private PayloadValidationUtils() {
+  }
+
   static boolean isValid(int mtu, int maxFrameLength, Payload payload, boolean hasInitialRequestN) {
     if (mtu > 0) {
       return true;

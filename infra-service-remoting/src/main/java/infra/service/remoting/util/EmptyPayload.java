@@ -20,7 +20,7 @@ import infra.service.remoting.Payload;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 
-public class EmptyPayload implements Payload {
+public final class EmptyPayload implements Payload {
   public static final EmptyPayload INSTANCE = new EmptyPayload();
 
   private EmptyPayload() {

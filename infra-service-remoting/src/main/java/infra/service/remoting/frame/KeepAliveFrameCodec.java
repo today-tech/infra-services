@@ -19,7 +19,7 @@ package infra.service.remoting.frame;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 
-public class KeepAliveFrameCodec {
+public final class KeepAliveFrameCodec {
   /**
    * (R)espond: Set by the sender of the KEEPALIVE, to which the responder MUST reply with a
    * KEEPALIVE without the R flag set

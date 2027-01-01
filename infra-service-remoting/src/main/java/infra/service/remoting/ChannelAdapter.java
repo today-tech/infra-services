@@ -25,7 +25,7 @@ import reactor.core.publisher.Mono;
  * Package private class with default implementations for use in {@link Channel}. The main purpose
  * is to hide static {@link UnsupportedOperationException} declarations.
  */
-class ChannelAdapter {
+final class ChannelAdapter {
 
   private static final Mono<Void> UNSUPPORTED_FIRE_AND_FORGET =
           Mono.error(new UnsupportedInteractionException("Fire-and-Forget"));
@@ -41,6 +41,9 @@ class ChannelAdapter {
 
   private static final Mono<Void> UNSUPPORTED_METADATA_PUSH =
           Mono.error(new UnsupportedInteractionException("Metadata-Push"));
+
+  private ChannelAdapter() {
+  }
 
   static Mono<Void> fireAndForget(Payload payload) {
     payload.release();
