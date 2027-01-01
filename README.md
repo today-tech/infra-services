@@ -250,13 +250,13 @@ TODAY INFRA Services
 - `infra-service-starter-*` 只聚合应用角色需要的依赖，不复制自动配置和业务实现；
 - 注册中心、配置中心、网关和其他第三方集成使用独立 Adapter 模块。
 
+在仓库根目录运行 `./gradlew :infra-service-samples:build` 可构建全部示例。示例直接依赖仓库内的 Services 模块，不加入 `infra-service-bom`，也不会随 `publish` 或 `publishToMavenLocal` 发布。
+
 ## 应用接入方式
 
 `infra-service-bom` 管理 Services 工件版本。以下示例导入 `infra-service-dependencies`，同时管理 TODAY Infrastructure 和 Services 的版本。
 
 服务调用应用使用客户端 Starter：
-
-在仓库根目录运行 `./gradlew :infra-service-samples:build` 可构建全部示例。示例直接依赖仓库内的 Services 模块，不加入 `infra-service-bom`，也不会随 `publish` 或 `publishToMavenLocal` 发布。
 
 ```groovy
 dependencies {

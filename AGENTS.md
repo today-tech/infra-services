@@ -29,6 +29,19 @@
 - 跨进程 `Metadata` 与本地 `AttributeAccessor` 分开。服务端在释放入站 Payload 前解码元数据，保存独立快照，不留已释放 ByteBuf 的 slice；本地 attributes 不自动发送。
 - provider 边界与扩展方式见 `infra-service-provider/README.md`。公开接口不暴露 Mono 并不意味着默认实现已移除 Reactor；不要把未实现的流式接入或依赖移除写成完成状态。
 
+## 代码风格
+
+- 缩进 2 空格，LF，UTF-8（`.editorconfig`）
+- 禁止通配符导入（如 `import java.util.*`）
+- 测试用 AssertJ + Mockito（优先 BDDMockito），**禁用** JUnit 断言 / Hamcrest / TestNG / JetBrains 注解（根 `build.gradle` 已统一注入依赖）
+- 字符串大小写转换必须指定 `Locale`
+- `Assert.notNull` 的参数非空提示统一写成 `<参数名> is required`，例如 `Assert.notNull(filter, "filter is required");`。移植时也将 `cannot be null`、`must not be null` 等同义表述改为 `is required`。集合含空元素等场景保留具体原因。
+- NullAway 空值校验生效：`@SuppressWarnings("NullAway")` 是合法且常见的写法，留意 JSpecify 空值注解
+- 版权头规则：新建且由 TODAY 独立编写的源码使用 `Copyright 2021 - 2027 the TODAY authors.`，不添加 `Modifications` 注释；修改或移植 Spring、ASM 等上游/第三方源码时，必须完整保留原始版权头，并在许可证注释结束后追加 `// Modifications Copyright 2021 - 2027 the TODAY authors.`；不要用 TODAY 版权头覆盖上游作者声明
+- 公共 API 必须写 JavaDoc，每个包必须有 `package-info.java`
+- Checkstyle 配置在 `src/checkstyle/checkstyle.xml`，由 `check` 触发
+
+
 ## 提交时机
 
 - **不要自动提交**。改完代码或文档后，先说明改动内容和验证结果，然后停下等待用户指示。

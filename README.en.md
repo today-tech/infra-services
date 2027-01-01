@@ -244,13 +244,13 @@ Module responsibilities remain explicit:
 - `infra-service-starter-*` only aggregates dependencies for application roles and does not duplicate auto-configuration or business implementations;
 - Registry, configuration, gateway, and other third-party integrations use independent adapter modules.
 
+Run `./gradlew :infra-service-samples:build` from the repository root to build all samples against the local Services projects. The samples are excluded from `infra-service-bom`, `publish`, and `publishToMavenLocal`.
+
 ## Application Integration
 
 `infra-service-bom` manages the versions of Services artifacts. The examples below import `infra-service-dependencies` to manage versions for both TODAY Infrastructure and Services.
 
 A service-calling application uses the client Starter:
-
-Run `./gradlew :infra-service-samples:build` from the repository root to build all samples against the local Services projects. The samples are excluded from `infra-service-bom`, `publish`, and `publishToMavenLocal`.
 
 ```groovy
 dependencies {
