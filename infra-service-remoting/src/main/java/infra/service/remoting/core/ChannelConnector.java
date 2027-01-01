@@ -77,7 +77,7 @@ import static infra.service.remoting.core.ReassemblyUtils.assertInboundPayloadSi
  * RemotingClient client = RemotingClient.from(source);
  * }</pre>
  */
-public class ChannelConnector {
+public final class ChannelConnector {
 
   private static final String CLIENT_TAG = "client";
 

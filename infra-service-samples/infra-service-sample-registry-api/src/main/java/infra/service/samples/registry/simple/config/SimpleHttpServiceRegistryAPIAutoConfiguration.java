@@ -20,12 +20,12 @@ import infra.beans.factory.config.ConfigurableBeanFactory;
 import infra.beans.factory.config.EmbeddedValueResolver;
 import infra.context.annotation.config.DisableDIAutoConfiguration;
 import infra.context.condition.ConditionalOnMissingBean;
+import infra.context.condition.ConditionalOnProperty;
 import infra.context.properties.EnableConfigurationProperties;
 import infra.http.service.invoker.HttpServiceProxyFactory;
 import infra.http.service.support.RestClientAdapter;
 import infra.restclient.RestClient;
 import infra.restclient.config.RestClientAutoConfiguration;
-import infra.service.discovery.annotation.ConditionalOnDiscoveryEnabled;
 import infra.service.samples.registry.simple.api.SimpleHttpServiceRegistryAPI;
 import infra.stereotype.Component;
 
@@ -33,7 +33,7 @@ import infra.stereotype.Component;
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
  * @since 1.0 2025/8/24 17:44
  */
-@ConditionalOnDiscoveryEnabled
+@ConditionalOnProperty("infra.service.samples.registry.simple.uri")
 @EnableConfigurationProperties(SimpleHttpProperties.class)
 @DisableDIAutoConfiguration(after = RestClientAutoConfiguration.class)
 public class SimpleHttpServiceRegistryAPIAutoConfiguration {

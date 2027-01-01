@@ -23,7 +23,10 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import io.netty.util.IllegalReferenceCountException;
 
-class GenericFrameCodec {
+final class GenericFrameCodec {
+
+  private GenericFrameCodec() {
+  }
 
   static ByteBuf encodeReleasingPayload(
           final ByteBufAllocator allocator,

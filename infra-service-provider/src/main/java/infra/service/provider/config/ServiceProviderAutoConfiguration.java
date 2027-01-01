@@ -21,9 +21,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 import infra.beans.factory.ObjectProvider;
-import infra.service.discovery.annotation.ConditionalOnDiscoveryEnabled;
-import infra.service.core.net.InetProperties;
-import infra.service.core.net.InetService;
 import infra.service.provider.DefaultServiceInterfaceMetadataProvider;
 import infra.service.provider.DefaultServiceMethodResolver;
 import infra.service.provider.DefaultServiceRequestExecutor;
@@ -74,9 +71,9 @@ import infra.util.InfraStrategies;
  */
 @SuppressWarnings("rawtypes")
 @DisableDIAutoConfiguration
-@ConditionalOnDiscoveryEnabled
+@ConditionalOnBooleanProperty(name = "infra.service.server.enabled", matchIfMissing = true)
 @Import(ProtobufArgumentSerializationConfiguration.class)
-@EnableConfigurationProperties({ InetProperties.class, ServiceServerProperties.class })
+@EnableConfigurationProperties(ServiceServerProperties.class)
 public final class ServiceProviderAutoConfiguration {
 
   @Component
@@ -94,11 +91,6 @@ public final class ServiceProviderAutoConfiguration {
   @ConditionalOnMissingBean
   public static ServiceInterfaceMetadataProvider<ServiceMethod> serviceInterfaceMetadataProvider(ServiceMetadataProvider serviceMetadataProvider) {
     return new DefaultServiceInterfaceMetadataProvider(serviceMetadataProvider);
-  }
-
-  @Component
-  public static InetService inetService(InetProperties inetProperties) {
-    return new InetService(inetProperties);
   }
 
   @Component

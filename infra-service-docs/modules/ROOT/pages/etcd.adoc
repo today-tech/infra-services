@@ -1,0 +1,71 @@
+= etcd 注册与发现
+
+当提供端端口由系统分配，或服务需要动态增减实例时，可以由提供端把实际监听地址写入 etcd v3，调用端按前缀读取。
+以下示例沿用 xref:application.adoc[应用接入] 的 `parcels` 契约，两端和 etcd 都运行在同一台机器上。
+
+== 提供端：监听后注册
+
+在提供端 Starter 之外加入 `cn.infra-tech:infra-service-registration-etcd`，并显式启用注册：
+
+[configprops,yaml]
+----
+infra:
+  service:
+    server:
+      bind-address: 127.0.0.1
+      port: 0
+    etcd:
+      endpoints: [http://127.0.0.1:2379]
+      prefix: /infra/services/
+    registration:
+      etcd:
+        enabled: true
+        lease-ttl: 15s
+----
+
+`port: 0` 让操作系统选择端口。监听成功后，注册模块从 `ServiceProviderServer.getBoundAddress()` 获取实际地址。
+每个实例的键由前缀、服务 ID 和实例 ID 组成。应用启动后用 etcdctl 检查：
+
+[source,shell]
+----
+etcdctl get --prefix /infra/services/parcels/
+----
+
+检查记录中的 `host` 和 `port`。跨主机部署时需改变监听地址；存在端口映射时，通过 `infra.service.registration.etcd.host` 和 `infra.service.registration.etcd.port` 发布客户端可达的地址。
+
+== 调用端：按服务 ID 查询
+
+在客户端 Starter 之外加入 `cn.infra-tech:infra-service-discovery-etcd`。将静态地址配置换为以下内容，以便单独验证 etcd：
+
+[configprops,yaml]
+----
+infra:
+  service:
+    etcd:
+      endpoints: [http://127.0.0.1:2379]
+      prefix: /infra/services/
+    discovery:
+      etcd:
+        enabled: true
+----
+
+两端的集群和前缀必须一致。先检查 `discoveryClient.getInstances("parcels")` 是否返回登记的端口，再调用 `label(7)`。
+同一应用既注册又发现时，使用 `infra.service.etcd` 统一配置连接、超时和凭据。
+
+== 租约和注销
+
+每条记录绑定独立租约。服务运行期间持续续租，正常停机时先撤销租约再关闭监听。
+异常退出后，etcd 在租约过期时移除记录。调用端还需要等下一次 xref:discovery.adoc[实例刷新] 才能看到变化。
+
+生产环境请使用 HTTPS 访问 etcd，分别授予发现端读取权限、注册端读写和租约权限。通过密钥管理系统提供凭据。
+实例的 `secure` 字段只描述实例，设置该字段不会自动给 RPC 连接开启 TLS。
+
+== 验证适配器
+
+在允许读写和申请租约的本地测试集群上运行以下命令。集成测试使用独立的随机前缀，结束后清理测试键。
+
+[source,shell]
+----
+INFRA_TEST_ETCD_ENDPOINT=http://127.0.0.1:2379 \
+  ./gradlew :infra-service-registration-etcd:test :infra-service-discovery-etcd:test --console=plain
+----

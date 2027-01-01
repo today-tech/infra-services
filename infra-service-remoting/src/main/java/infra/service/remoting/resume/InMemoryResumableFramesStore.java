@@ -499,153 +499,6 @@ public class InMemoryResumableFramesStore extends Flux<ByteBuf> implements Resum
     drain((previousState + 1) | PENDING_CONNECTION_FLAG);
   }
 
-  private static class FramesSubscriber implements CoreSubscriber<ByteBuf>, Fuseable.QueueSubscription<Void> {
-
-    final CoreSubscriber<? super Void> actual;
-    final InMemoryResumableFramesStore parent;
-
-    boolean done;
-
-    public Fuseable.QueueSubscription<ByteBuf> qs;
-
-    FramesSubscriber(CoreSubscriber<? super Void> actual, InMemoryResumableFramesStore parent) {
-      this.actual = actual;
-      this.parent = parent;
-    }
-
-    @Override
-    @SuppressWarnings("unchecked")
-    public void onSubscribe(Subscription s) {
-      if (Operators.validate(this.qs, s)) {
-        final Fuseable.QueueSubscription<ByteBuf> qs = (Fuseable.QueueSubscription<ByteBuf>) s;
-        this.qs = qs;
-
-        final int m = qs.requestFusion(Fuseable.ANY);
-
-        if (m != Fuseable.ASYNC) {
-          s.cancel();
-          this.actual.onSubscribe(this);
-          this.actual.onError(new IllegalStateException("Source has to be ASYNC fuseable"));
-          return;
-        }
-
-        this.actual.onSubscribe(this);
-      }
-    }
-
-    @Override
-    public void onNext(ByteBuf byteBuf) {
-      final InMemoryResumableFramesStore parent = this.parent;
-      long previousState = InMemoryResumableFramesStore.markFrameAdded(parent);
-
-      if (isFinalized(previousState)) {
-        this.qs.clear();
-        return;
-      }
-
-      if (isWorkInProgress(previousState)) {
-        return;
-      }
-
-      if (isConnected(previousState) || hasPendingConnection(previousState)) {
-        parent.drain((previousState + 1) | HAS_FRAME_FLAG);
-      }
-    }
-
-    @Override
-    public void onError(Throwable t) {
-      if (this.done) {
-        Operators.onErrorDropped(t, this.actual.currentContext());
-        return;
-      }
-
-      final InMemoryResumableFramesStore parent = this.parent;
-
-      parent.terminal = t;
-      this.done = true;
-
-      final long previousState = InMemoryResumableFramesStore.markTerminated(parent);
-      if (isFinalized(previousState)) {
-        Operators.onErrorDropped(t, this.actual.currentContext());
-        return;
-      }
-
-      if (isWorkInProgress(previousState)) {
-        return;
-      }
-
-      parent.drain((previousState + 1) | TERMINATED_FLAG);
-    }
-
-    @Override
-    public void onComplete() {
-      if (this.done) {
-        return;
-      }
-
-      final InMemoryResumableFramesStore parent = this.parent;
-
-      this.done = true;
-
-      final long previousState = InMemoryResumableFramesStore.markTerminated(parent);
-      if (isFinalized(previousState)) {
-        return;
-      }
-
-      if (isWorkInProgress(previousState)) {
-        return;
-      }
-
-      parent.drain((previousState + 1) | TERMINATED_FLAG);
-    }
-
-    @Override
-    public void cancel() {
-      if (this.done) {
-        return;
-      }
-
-      this.done = true;
-
-      final long previousState = InMemoryResumableFramesStore.markTerminated(parent);
-      if (isFinalized(previousState)) {
-        return;
-      }
-
-      if (isWorkInProgress(previousState)) {
-        return;
-      }
-
-      parent.drain(previousState | TERMINATED_FLAG);
-    }
-
-    @Override
-    public void request(long n) { }
-
-    @Override
-    public int requestFusion(int requestedMode) {
-      return Fuseable.NONE;
-    }
-
-    @Override
-    public Void poll() {
-      return null;
-    }
-
-    @Override
-    public int size() {
-      return 0;
-    }
-
-    @Override
-    public boolean isEmpty() {
-      return false;
-    }
-
-    @Override
-    public void clear() { }
-  }
-
   private static long markFrameAdded(InMemoryResumableFramesStore store) {
     for (; ; ) {
       final long state = store.state;
@@ -836,5 +689,154 @@ public class InMemoryResumableFramesStore extends Flux<ByteBuf> implements Resum
 
   static boolean isWorkInProgress(long state) {
     return (state & MAX_WORK_IN_PROGRESS) > 0;
+  }
+
+  private static class FramesSubscriber implements CoreSubscriber<ByteBuf>, Fuseable.QueueSubscription<Void> {
+
+    final CoreSubscriber<? super Void> actual;
+    final InMemoryResumableFramesStore parent;
+
+    boolean done;
+
+    public Fuseable.QueueSubscription<ByteBuf> qs;
+
+    FramesSubscriber(CoreSubscriber<? super Void> actual, InMemoryResumableFramesStore parent) {
+      this.actual = actual;
+      this.parent = parent;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void onSubscribe(Subscription s) {
+      if (Operators.validate(this.qs, s)) {
+        final Fuseable.QueueSubscription<ByteBuf> qs = (Fuseable.QueueSubscription<ByteBuf>) s;
+        this.qs = qs;
+
+        final int m = qs.requestFusion(Fuseable.ANY);
+
+        if (m != Fuseable.ASYNC) {
+          s.cancel();
+          this.actual.onSubscribe(this);
+          this.actual.onError(new IllegalStateException("Source has to be ASYNC fuseable"));
+          return;
+        }
+
+        this.actual.onSubscribe(this);
+      }
+    }
+
+    @Override
+    public void onNext(ByteBuf byteBuf) {
+      final InMemoryResumableFramesStore parent = this.parent;
+      long previousState = InMemoryResumableFramesStore.markFrameAdded(parent);
+
+      if (isFinalized(previousState)) {
+        this.qs.clear();
+        return;
+      }
+
+      if (isWorkInProgress(previousState)) {
+        return;
+      }
+
+      if (isConnected(previousState) || hasPendingConnection(previousState)) {
+        parent.drain((previousState + 1) | HAS_FRAME_FLAG);
+      }
+    }
+
+    @Override
+    public void onError(Throwable t) {
+      if (this.done) {
+        Operators.onErrorDropped(t, this.actual.currentContext());
+        return;
+      }
+
+      final InMemoryResumableFramesStore parent = this.parent;
+
+      parent.terminal = t;
+      this.done = true;
+
+      final long previousState = InMemoryResumableFramesStore.markTerminated(parent);
+      if (isFinalized(previousState)) {
+        Operators.onErrorDropped(t, this.actual.currentContext());
+        return;
+      }
+
+      if (isWorkInProgress(previousState)) {
+        return;
+      }
+
+      parent.drain((previousState + 1) | TERMINATED_FLAG);
+    }
+
+    @Override
+    public void onComplete() {
+      if (this.done) {
+        return;
+      }
+
+      final InMemoryResumableFramesStore parent = this.parent;
+
+      this.done = true;
+
+      final long previousState = InMemoryResumableFramesStore.markTerminated(parent);
+      if (isFinalized(previousState)) {
+        return;
+      }
+
+      if (isWorkInProgress(previousState)) {
+        return;
+      }
+
+      parent.drain((previousState + 1) | TERMINATED_FLAG);
+    }
+
+    @Override
+    public void cancel() {
+      if (this.done) {
+        return;
+      }
+
+      this.done = true;
+
+      final long previousState = InMemoryResumableFramesStore.markTerminated(parent);
+      if (isFinalized(previousState)) {
+        return;
+      }
+
+      if (isWorkInProgress(previousState)) {
+        return;
+      }
+
+      parent.drain(previousState | TERMINATED_FLAG);
+    }
+
+    @Override
+    public void request(long n) {
+    }
+
+    @Override
+    public int requestFusion(int requestedMode) {
+      return Fuseable.NONE;
+    }
+
+    @Override
+    public Void poll() {
+      return null;
+    }
+
+    @Override
+    public int size() {
+      return 0;
+    }
+
+    @Override
+    public boolean isEmpty() {
+      return false;
+    }
+
+    @Override
+    public void clear() {
+    }
   }
 }

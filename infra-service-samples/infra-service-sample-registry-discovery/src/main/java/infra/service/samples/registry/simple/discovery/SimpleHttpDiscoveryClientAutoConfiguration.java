@@ -21,6 +21,7 @@ import infra.service.discovery.config.DiscoveryClientAutoConfiguration;
 import infra.service.samples.registry.simple.api.SimpleHttpServiceRegistryAPI;
 import infra.service.samples.registry.simple.config.SimpleHttpServiceRegistryAPIAutoConfiguration;
 import infra.context.annotation.config.DisableDIAutoConfiguration;
+import infra.context.condition.ConditionalOnBean;
 import infra.stereotype.Component;
 
 /**
@@ -28,6 +29,7 @@ import infra.stereotype.Component;
  * @since 1.0 2025/8/24 17:40
  */
 @ConditionalOnDiscoveryEnabled
+@ConditionalOnBean(SimpleHttpServiceRegistryAPI.class)
 @DisableDIAutoConfiguration(before = DiscoveryClientAutoConfiguration.class,
         after = SimpleHttpServiceRegistryAPIAutoConfiguration.class)
 public class SimpleHttpDiscoveryClientAutoConfiguration {

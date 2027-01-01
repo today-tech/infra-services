@@ -23,10 +23,24 @@
 ## 代码边界
 
 - 已有 `.codegraph/` 索引，定位符号及调用链优先使用 CodeGraph；配置和文档用直接读取。
+- 新增 Starter 统一放在 `infra-starter/infra-service-starter-<用途>/`，Gradle 自动发现并纳入 `infra-service-bom`。
 - `infra-service-api` 放共享请求元数据和结果契约；client/provider 各有自己的拦截链与上下文。两端同名 `InterceptorChain` / `DefaultInterceptorChain` 位于不同包，避免误导入。
 - provider 调用接线在 `ServiceProviderAutoConfiguration`；`ServiceMethodResolver` 构建并缓存 `InvocableMethod`，方法预绑定 `ReturnValueHandler`。调用级参数、attributes、metadata 属于 `RemoteRequest`，不能放进共享方法或不可变链节点。
 - 跨进程 `Metadata` 与本地 `AttributeAccessor` 分开。服务端在释放入站 Payload 前解码元数据，保存独立快照，不留已释放 ByteBuf 的 slice；本地 attributes 不自动发送。
 - provider 边界与扩展方式见 `infra-service-provider/README.md`。公开接口不暴露 Mono 并不意味着默认实现已移除 Reactor；不要把未实现的流式接入或依赖移除写成完成状态。
+
+## 代码风格
+
+- 缩进 2 空格，LF，UTF-8（`.editorconfig`）
+- 禁止通配符导入（如 `import java.util.*`）
+- 测试用 AssertJ + Mockito（优先 BDDMockito），**禁用** JUnit 断言 / Hamcrest / TestNG / JetBrains 注解（根 `build.gradle` 已统一注入依赖）
+- 字符串大小写转换必须指定 `Locale`
+- `Assert.notNull` 的参数非空提示统一写成 `<参数名> is required`，例如 `Assert.notNull(filter, "filter is required");`。移植时也将 `cannot be null`、`must not be null` 等同义表述改为 `is required`。集合含空元素等场景保留具体原因。
+- NullAway 空值校验生效：`@SuppressWarnings("NullAway")` 是合法且常见的写法，留意 JSpecify 空值注解
+- 版权头规则：新建且由 TODAY 独立编写的源码使用 `Copyright 2021 - 2027 the TODAY authors.`，不添加 `Modifications` 注释；修改或移植 Spring、ASM 等上游/第三方源码时，必须完整保留原始版权头，并在许可证注释结束后追加 `// Modifications Copyright 2021 - 2027 the TODAY authors.`；不要用 TODAY 版权头覆盖上游作者声明
+- 公共 API 必须写 JavaDoc，每个包必须有 `package-info.java`
+- Checkstyle 配置在 `src/checkstyle/checkstyle.xml`，由 `check` 触发
+
 
 ## 提交时机
 
@@ -60,12 +74,12 @@
 
 ### Issue tracker
 
-Issue 和规格放在 `today-tech/infra-services` 的 GitHub Issues；读取或发布时参见 `docs/agents/issue-tracker.md`。
+Issue 和规格放在 `today-tech/infra-services` 的 GitHub Issues；读取或发布时参见 `src/docs/agents/issue-tracker.md`。
 
 ### Triage labels
 
-分流 issue 时，按 `docs/agents/triage-labels.md` 将标准角色映射到 GitHub 标签。
+分流 issue 时，按 `src/docs/agents/triage-labels.md` 将标准角色映射到 GitHub 标签。
 
 ### Domain docs
 
-领域文档采用单上下文（single-context）布局；探索代码前，按 `docs/agents/domain.md` 查阅术语表和相关 ADR。
+领域文档采用单上下文（single-context）布局；探索代码前，按 `src/docs/agents/domain.md` 查阅术语表和相关 ADR。

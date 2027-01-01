@@ -21,6 +21,7 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.UnknownHostException;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -39,10 +40,31 @@ public class InetService {
 
   private static final Logger log = LoggerFactory.getLogger(InetService.class);
 
-  private final InetProperties properties;
+  private final HostInfo fallback;
 
-  public InetService(InetProperties properties) {
-    this.properties = properties;
+  private final Duration timeout;
+
+  private final List<String> ignoredInterfaces;
+
+  private final boolean useOnlySiteLocalInterfaces;
+
+  private final List<String> preferredNetworks;
+
+  public InetService() {
+    this(new HostInfo("localhost", "127.0.0.1"), Duration.ofSeconds(4), List.of(), false, List.of());
+  }
+
+  /**
+   * Configure local address selection. Network interfaces and host names are
+   * resolved only when a lookup is requested.
+   */
+  public InetService(HostInfo fallback, Duration timeout, List<String> ignoredInterfaces,
+          boolean useOnlySiteLocalInterfaces, List<String> preferredNetworks) {
+    this.fallback = fallback;
+    this.timeout = timeout;
+    this.ignoredInterfaces = List.copyOf(ignoredInterfaces);
+    this.useOnlySiteLocalInterfaces = useOnlySiteLocalInterfaces;
+    this.preferredNetworks = List.copyOf(preferredNetworks);
   }
 
   public HostInfo findFirstNonLoopbackHostInfo() {
@@ -50,7 +72,7 @@ public class InetService {
     if (address != null) {
       return convertAddress(address);
     }
-    return new HostInfo(properties.getDefaultHostname(), properties.getDefaultIpAddress());
+    return fallback;
   }
 
   public InetAddress findFirstNonLoopbackAddress() {
@@ -102,14 +124,13 @@ public class InetService {
 
   // For testing.
   boolean isPreferredAddress(InetAddress address) {
-    if (properties.isUseOnlySiteLocalInterfaces()) {
+    if (useOnlySiteLocalInterfaces) {
       final boolean siteLocalAddress = address.isSiteLocalAddress();
       if (!siteLocalAddress) {
         log.trace("Ignoring address: {}", address.getHostAddress());
       }
       return siteLocalAddress;
     }
-    final List<String> preferredNetworks = properties.getPreferredNetworks();
     if (preferredNetworks.isEmpty()) {
       return true;
     }
@@ -125,7 +146,7 @@ public class InetService {
 
   // For testing
   boolean ignoreInterface(String interfaceName) {
-    for (String regex : properties.getIgnoredInterfaces()) {
+    for (String regex : ignoredInterfaces) {
       if (interfaceName.matches(regex)) {
         log.trace("Ignoring interface: {}", interfaceName);
         return true;
@@ -139,7 +160,7 @@ public class InetService {
 
     String hostname;
     try {
-      hostname = result.get(properties.getTimeout().toMillis(), TimeUnit.MILLISECONDS);
+      hostname = result.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
     }
     catch (Exception e) {
       result.cancel(true);

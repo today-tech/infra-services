@@ -1,0 +1,20 @@
+description = 'etcd v3 service registration for TODAY INFRA Services'
+
+dependencies {
+  api project(':infra-service-registration')
+  api project(':infra-service-etcd')
+
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
+
+  testImplementation project(':infra-service-discovery-etcd')
+  testImplementation project(':infra-service-remoting-transport-tcp')
+  testImplementation 'cn.infra-tech:infra-app'
+  testImplementation 'org.awaitility:awaitility'
+}
+
+tasks.named('test') {
+  if (System.getenv('INFRA_TEST_ETCD_ENDPOINT')) {
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf('Uses a live etcd cluster') { true }
+  }
+}

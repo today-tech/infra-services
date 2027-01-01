@@ -1,0 +1,46 @@
+name: Refresh project documentation
+
+on:
+  push:
+    branches: [ master ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh-docs:
+    if: github.repository == 'today-tech/infra-services' && !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project sources
+        uses: actions/checkout@v7
+
+      - name: Set Up Java and Gradle
+        uses: ./.github/actions/setup-java-gradle
+
+      - name: Build the Services reference manual
+        run: ./gradlew --no-daemon :infra-service-docs:antora
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: infra-service-docs/build/site
+
+  deploy:
+    needs: refresh-docs
+    if: github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,56 @@
+= 快速入门
+
+在同一个 JVM 中启动包裹服务和客户端，查询编号 `7` 的面单，再从待处理清单中取出两个编号。
+示例使用 Local transport，经过真实的 RPC 编解码和两端拦截器，无需监听网络端口或启动注册中心。
+
+== 运行示例
+
+使用 Git 检出 {services-github}[infra-services]，准备 JDK 25，在仓库根目录运行：
+
+[source,shell]
+----
+./gradlew :infra-service-provider:test --tests infra.service.examples.ClientInvocationExampleTests --console=plain
+----
+
+Gradle 需要能解析配套的 TODAY Infrastructure `{infra-version}` 依赖。
+如果使用本地构建的框架，请先在框架仓库运行 `./gradlew publishToMavenLocal`，确认版本一致。
+Services 各模块直接使用工作区中的代码。
+
+看到 `BUILD SUCCESSFUL` 后，打开 `infra-service-provider/build/reports/tests/test/index.html` 查看各项断言的执行结果。
+下面的片段来自 `infra-service-provider/src/test/java/infra/service/examples/ClientInvocationExampleTests.java`。
+
+== 声明包裹服务
+
+示例中的接口和实现都使用 `infra.stereotype.Service`。
+`connect()` 先把实现注册为 Bean，随后建立本地连接，最后用 `DefaultServiceProxyFactory` 创建 `parcels` 代理。
+
+[source,java]
+----
+include::example$ClientInvocationExampleTests.java[tag=parcel-service,indent=0]
+----
+
+== 一次调用，读取两次
+
+`observeOneCallTwice()` 将 `parcels.label(7)` 的结果保存到变量中，再分别等待两次。
+两次都拿到 `parcel-7`，事件列表中只有一次 `start: label` 和一次 `complete`。
+
+[source,java]
+----
+include::example$ClientInvocationExampleTests.java[tag=observe-twice,indent=0]
+----
+
+`provider: shop-1` 来自服务端拦截器。调用方把租户标识写入了 xref:rpc/metadata.adoc[本次请求的 Metadata]。
+如果把两次 `block` 改成分别调用两次 `parcels.label(7)`，代理会创建两次独立的 RPC。
+
+== 只接收两个编号
+
+`pending(10)` 可以返回十个编号。`StepVerifier` 从零需求开始，每次请求一个，收到 `1` 和 `2` 后取消。
+测试还等待调用监听器收到取消通知，以确认取消已经传到调用层。
+
+[source,java]
+----
+include::example$ClientInvocationExampleTests.java[tag=cancel-stream,indent=0]
+----
+
+同一测试类还演示了双向流的半关闭和单向通知的发送完成。
+继续阅读 xref:rpc/remoting.adoc[交互模型与传输]，或将服务拆成 xref:application.adoc[两个通过 TCP 通信的应用]。

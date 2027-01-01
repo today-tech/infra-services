@@ -16,29 +16,31 @@
 
 package infra.service.discovery;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 
-import infra.util.Assert;
-import infra.util.CollectionUtils;
 import infra.service.core.ServiceInstance;
+import infra.util.CollectionUtils;
+import infra.util.concurrent.Future;
 
 /**
- * A {@link DiscoveryClient} that is composed of other discovery clients and delegates
- * calls to each of them in order.
+ * Delegates to discovery clients in order, waiting for each result before
+ * starting the next lookup. Instance lookups stop at the first non-empty list.
+ * Service IDs are collected in encounter order without duplicates. A failure
+ * stops the operation and is propagated to the caller.
  *
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
+ * @see AggregatingDiscoveryClient
  * @since 1.0 2025/8/8 14:21
  */
-public class CompositeDiscoveryClient implements DiscoveryClient {
+public class CompositeDiscoveryClient extends AbstractCompositeDiscoveryClient {
 
-  private final List<DiscoveryClient> discoveryClients;
-
-  public CompositeDiscoveryClient(List<DiscoveryClient> discoveryClients) {
-    Assert.notEmpty(discoveryClients, "discoveryClients must not be empty");
-    this.discoveryClients = discoveryClients;
+  /**
+   * Create a client that tries the given sources in order until one returns instances.
+   *
+   * @param discoveryClients the non-empty list of clients in precedence order
+   */
+  public CompositeDiscoveryClient(List<? extends DiscoveryClient> discoveryClients) {
+    super(discoveryClients);
   }
 
   @Override
@@ -48,42 +50,26 @@ public class CompositeDiscoveryClient implements DiscoveryClient {
 
   @Override
   public List<ServiceInstance> getInstances(String serviceId) {
-    if (this.discoveryClients != null) {
-      for (DiscoveryClient discoveryClient : this.discoveryClients) {
-        List<ServiceInstance> instances = discoveryClient.getInstances(serviceId);
-        if (CollectionUtils.isNotEmpty(instances)) {
-          return instances;
-        }
+    for (DiscoveryClient client : discoveryClients) {
+      List<ServiceInstance> instances = client.getInstances(serviceId);
+      if (CollectionUtils.isNotEmpty(instances)) {
+        return instances;
       }
     }
-    return Collections.emptyList();
+    return List.of();
   }
 
   @Override
-  public List<String> getServices() {
-    LinkedHashSet<String> services = new LinkedHashSet<>();
-    if (this.discoveryClients != null) {
-      for (DiscoveryClient discoveryClient : this.discoveryClients) {
-        List<String> serviceForClient = discoveryClient.getServices();
-        if (serviceForClient != null) {
-          services.addAll(serviceForClient);
-        }
-      }
-    }
-    return new ArrayList<>(services);
+  public Future<List<ServiceInstance>> instances(String serviceId) {
+    return instances(serviceId, 0);
   }
 
-  @Override
-  public void probe() {
-    if (this.discoveryClients != null) {
-      for (DiscoveryClient discoveryClient : this.discoveryClients) {
-        discoveryClient.probe();
-      }
+  private Future<List<ServiceInstance>> instances(String serviceId, int index) {
+    if (index == discoveryClients.size()) {
+      return Future.ok(List.of());
     }
-  }
-
-  public List<DiscoveryClient> getDiscoveryClients() {
-    return discoveryClients;
+    return discoveryClients.get(index).instances(serviceId).flatMap(matches ->
+            CollectionUtils.isNotEmpty(matches) ? Future.ok(matches) : instances(serviceId, index + 1));
   }
 
 }

@@ -15,8 +15,9 @@
  */
 
 /**
- * Support for encoding and decoding of protocol frames to and from {@link infra.service.remoting.Payload
- * Payload}.
+ * Decoders that extract a {@link infra.service.remoting.Payload} from a protocol frame
+ * by copying the data or retaining slices of the frame buffer. Callers must release
+ * zero-copy payloads when they are no longer needed.
  */
 @NullMarked
 package infra.service.remoting.frame.decoder;

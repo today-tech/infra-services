@@ -21,8 +21,10 @@ import org.jspecify.annotations.Nullable;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 
-public class ExtensionFrameCodec {
-  private ExtensionFrameCodec() { }
+public final class ExtensionFrameCodec {
+
+  private ExtensionFrameCodec() {
+  }
 
   public static ByteBuf encode(
           ByteBufAllocator allocator,

@@ -25,7 +25,7 @@ import org.gradle.api.plugins.JavaBasePlugin;
  * Conventions are applied in response to various plugins being applied.
  *
  * <p>When the {@link JavaBasePlugin} is applied,
- * {@link TestConventions} and {@link JavaConventions} are applied.
+ * {@link CheckstyleConventions}, {@link JavaConventions} and {@link TestConventions} are applied.
  *
  * @author Brian Clozel
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
@@ -35,6 +35,7 @@ public class ConventionsPlugin implements Plugin<Project> {
 
   @Override
   public void apply(Project project) {
+    new CheckstyleConventions().apply(project);
     new JavaConventions().apply(project);
     new TestConventions().apply(project);
   }

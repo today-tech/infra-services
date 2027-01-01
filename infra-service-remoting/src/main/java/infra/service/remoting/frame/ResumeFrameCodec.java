@@ -19,8 +19,11 @@ package infra.service.remoting.frame;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 
-public class ResumeFrameCodec {
+public final class ResumeFrameCodec {
   static final int CURRENT_VERSION = SetupFrameCodec.CURRENT_VERSION;
+
+  private ResumeFrameCodec() {
+  }
 
   public static ByteBuf encode(ByteBufAllocator allocator, ByteBuf token,
           long lastReceivedServerPos, long firstAvailableClientPos) {

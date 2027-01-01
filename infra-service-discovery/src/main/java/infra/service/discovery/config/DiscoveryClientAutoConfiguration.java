@@ -16,7 +16,13 @@
 
 package infra.service.discovery.config;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
+
 import infra.beans.factory.ObjectProvider;
+import infra.service.discovery.AggregatingDiscoveryClient;
 import infra.service.discovery.CompositeDiscoveryClient;
 import infra.service.discovery.DiscoveryClient;
 import infra.service.discovery.annotation.ConditionalOnDiscoveryEnabled;
@@ -29,7 +35,9 @@ import infra.context.properties.EnableConfigurationProperties;
 import infra.stereotype.Component;
 
 /**
- * Auto-configuration for discovery client.
+ * Selects the primary discovery client from the ordered top-level clients.
+ * Delegates of an explicitly configured {@link AggregatingDiscoveryClient} or
+ * {@link CompositeDiscoveryClient} are only queried through their group.
  *
  * @author Biju Kunjummen
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
@@ -42,11 +50,31 @@ public class DiscoveryClientAutoConfiguration {
   @Primary
   @Component
   public static DiscoveryClient primaryDiscoveryClient(ObjectProvider<DiscoveryClient> discoveryClients) {
-    var discoveryClientList = discoveryClients.orderedList();
-    if (discoveryClientList.size() == 1) {
-      return discoveryClientList.get(0);
+    var clients = discoveryClients.orderedList();
+    Set<DiscoveryClient> nested = Collections.newSetFromMap(new IdentityHashMap<>());
+    for (DiscoveryClient client : clients) {
+      collectDelegates(client, nested);
     }
-    return new CompositeDiscoveryClient(discoveryClientList);
+    var roots = nested.isEmpty() ? clients : clients.stream().filter(client -> !nested.contains(client)).toList();
+    return roots.size() == 1 ? roots.get(0) : new CompositeDiscoveryClient(roots);
+  }
+
+  private static void collectDelegates(DiscoveryClient client, Set<DiscoveryClient> nested) {
+    List<DiscoveryClient> delegates;
+    if (client instanceof AggregatingDiscoveryClient aggregating) {
+      delegates = aggregating.getDiscoveryClients();
+    }
+    else if (client instanceof CompositeDiscoveryClient composite) {
+      delegates = composite.getDiscoveryClients();
+    }
+    else {
+      return;
+    }
+    for (DiscoveryClient delegate : delegates) {
+      if (nested.add(delegate)) {
+        collectDelegates(delegate, nested);
+      }
+    }
   }
 
   @MissingBean

@@ -1,0 +1,48 @@
+name: Deploy
+
+on:
+  push:
+    paths-ignore:
+      - 'infra-service-samples/**'
+      - '**/README.md'
+      - '**/README.en.md'
+      - 'CHANGELOG.md'
+      - 'CONTRIBUTING.md'
+      - 'AGENTS.md'
+      - 'infra-service-docs/**'
+      - 'src/docs/**'
+      - '.run/**'
+      - '.idea/**'
+      - '.gitignore'
+      - '.editorconfig'
+    branches: [ master ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-snapshot:
+    if: github.repository == 'today-tech/infra-services' && !github.event.deleted
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project sources
+        uses: actions/checkout@v7
+
+      - name: Read Version
+        id: read-version
+        uses: ./.github/actions/read-version
+
+      - name: Set Up Java and Gradle
+        if: steps.read-version.outputs.snapshot == 'true'
+        uses: ./.github/actions/setup-java-gradle
+
+      - name: Deploy snapshot
+        if: steps.read-version.outputs.snapshot == 'true'
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SNAPSHOTS_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SNAPSHOTS_TOKEN }}
+        run: ./gradlew --no-daemon --no-parallel publishToMavenCentral

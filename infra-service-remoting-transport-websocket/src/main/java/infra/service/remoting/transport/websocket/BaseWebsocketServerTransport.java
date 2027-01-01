@@ -65,7 +65,7 @@ abstract class BaseWebsocketServerTransport<SELF extends BaseWebsocketServerTran
   }
 
   @Sharable
-  private static class PongHandler extends ChannelInboundHandlerAdapter {
+  private static final class PongHandler extends ChannelInboundHandlerAdapter {
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) {
       if (msg instanceof PongWebSocketFrame) {

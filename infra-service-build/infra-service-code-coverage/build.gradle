@@ -1,0 +1,27 @@
+plugins {
+  id 'base'
+  id 'jacoco-report-aggregation'
+}
+
+description = 'Aggregated JaCoCo coverage reports for TODAY INFRA Services modules.'
+
+dependencies {
+  // All library modules, including the integration adapters, have flat Gradle paths.
+  rootProject.moduleProjects.findAll { it.parent == rootProject }.each { module ->
+    jacocoAggregation(project(module.path)) {
+      transitive = false
+    }
+  }
+}
+
+reporting {
+  reports {
+    testCodeCoverageReport(JacocoCoverageReport) {
+      testSuiteName = 'test'
+    }
+  }
+}
+
+tasks.named('testCodeCoverageReport') {
+  reports.xml.required = true
+}

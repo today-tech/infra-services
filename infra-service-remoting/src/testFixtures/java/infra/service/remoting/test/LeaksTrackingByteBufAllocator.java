@@ -44,20 +44,22 @@ public class LeaksTrackingByteBufAllocator implements ByteBufAllocator {
   static final Logger LOGGER = LoggerFactory.getLogger(LeaksTrackingByteBufAllocator.class);
 
   /**
-   * Allows to instrument any given the instance of ByteBufAllocator
+   * Track buffers allocated by the given allocator without waiting for release.
    *
-   * @param allocator
-   * @return
+   * @param allocator the allocator to delegate to
+   * @return a tracking wrapper around the allocator
    */
   public static LeaksTrackingByteBufAllocator instrument(ByteBufAllocator allocator) {
     return new LeaksTrackingByteBufAllocator(allocator, Duration.ZERO, "");
   }
 
   /**
-   * Allows to instrument any given the instance of ByteBufAllocator
+   * Track buffers allocated by the given allocator and label leak reports.
    *
-   * @param allocator
-   * @return
+   * @param allocator the allocator to delegate to
+   * @param awaitZeroRefCntDuration how long to wait for outstanding buffers to be released
+   * @param tag the label for leak reports
+   * @return a tracking wrapper around the allocator
    */
   public static LeaksTrackingByteBufAllocator instrument(
           ByteBufAllocator allocator, Duration awaitZeroRefCntDuration, String tag) {

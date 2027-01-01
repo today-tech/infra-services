@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 
-/** Shared utility classes and {@link infra.service.remoting.Payload} implementations. */
+/**
+ * Shared remoting utilities and implementations of {@link infra.service.remoting.Payload}.
+ */
 @NullMarked
 package infra.service.remoting.util;
 

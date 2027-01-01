@@ -1,0 +1,45 @@
+antora:
+  extensions:
+    - '@antora/collector-extension'
+    - '@today-tech/antora-extensions/latest-version-extension'
+    - require: '@today-tech/antora-extensions/root-component-extension'
+      root_component_name: services
+site:
+  title: TODAY INFRA Services 参考手册
+  keys:
+    navbar_title: TODAY
+    navbar_subtitle: INFRA SERVICES
+    navbar_home_url: /index.html
+    navbar_logo: img/logo.svg
+    navbar_links: |
+      快速入门 | /getting-started.html
+      框架文档 ↗ | https://today-infra.cn/docs/
+      GitHub ↗ | https://github.com/today-tech/infra-services
+content:
+  sources:
+    - url: ./..
+      branches: HEAD
+      start_path: infra-service-docs
+      worktrees: true
+asciidoc:
+  attributes:
+    hide-uri-scheme: '@'
+    page-pagination: ''
+    tabs-sync-option: '@'
+  extensions:
+    - '@asciidoctor/tabs'
+    - './extensions/configprops.js'
+  sourcemap: true
+urls:
+  latest_version_segment: ''
+  redirect_facility: httpd
+runtime:
+  cache_dir: ./.gradle/antora
+  log:
+    failure_level: warn
+ui:
+  bundle:
+    url: https://github.com/today-tech/antora-ui/releases/download/v1.1.1/ui-bundle.zip
+  supplemental_files: ./supplemental-ui
+output:
+  dir: ./build/site

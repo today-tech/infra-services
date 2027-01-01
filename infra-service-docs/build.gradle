@@ -1,0 +1,89 @@
+import org.yaml.snakeyaml.Yaml
+
+buildscript {
+  repositories {
+    mavenCentral()
+  }
+  dependencies {
+    classpath 'org.yaml:snakeyaml:2.7'
+  }
+}
+
+plugins {
+  id 'base'
+  id 'org.antora' version '1.0.0'
+}
+
+description = 'TODAY INFRA Services reference documentation'
+
+// Pin Node so configuring other projects never needs the Node release index.
+node {
+  version = '26.15.1'
+}
+
+antora {
+  options = [clean: true, fetch: !gradle.startParameter.offline, stacktrace: true]
+  // Use repository edit links even when packaging the site from a local worktree.
+  environment = [CI: 'true']
+}
+
+if (gradle.startParameter.offline) {
+  tasks.named('npmCiOrInstall') {
+    environment.put('npm_config_offline', 'true')
+  }
+}
+
+def generateAntoraYml = tasks.register('generateAntoraYml') {
+  group = 'documentation'
+  description = 'Generates the Antora component descriptor with the versions used by this build.'
+  def descriptor = layout.projectDirectory.file('antora.yml')
+  def infraProperties = rootProject.layout.projectDirectory.file('buildSrc/gradle.properties')
+  def servicesVersion = project.version.toString()
+  def target = layout.buildDirectory.file('generated-antora-resources/antora.yml')
+  inputs.files(descriptor, infraProperties)
+  inputs.property('servicesVersion', servicesVersion)
+  outputs.file(target)
+
+  doLast {
+    def properties = new Properties()
+    infraProperties.asFile.withReader('UTF-8') { properties.load(it) }
+    def yaml = new Yaml()
+    def component = yaml.load(descriptor.asFile.getText('UTF-8'))
+    component.version = servicesVersion
+    component.display_version = servicesVersion
+    def qualifier = servicesVersion.split('-', 2)
+    if (qualifier.length == 2) {
+      component.prerelease = qualifier[1].tokenize('.-').first()
+    }
+    component.asciidoc.attributes.putAll([
+            'infra-service-version': servicesVersion,
+            'infra-version': properties.getProperty('infraVersion'),
+            'artifact-release-type': servicesVersion.endsWith('-SNAPSHOT') ? 'snapshot' : (component.prerelease ?: 'release')
+    ])
+    target.get().asFile.setText(yaml.dumpAsMap(component), 'UTF-8')
+  }
+}
+
+def generateAntoraResources = tasks.register('generateAntoraResources', Sync) {
+  group = 'documentation'
+  description = 'Collects the tested RPC examples for the reference manual.'
+  dependsOn generateAntoraYml
+  from(project(':infra-service-provider').file('src/test/java/infra/service/examples')) {
+    include 'ClientInvocationExampleTests.java'
+  }
+  into layout.buildDirectory.dir('generated-antora-resources/modules/ROOT/examples')
+}
+
+tasks.named('antora') {
+  group = 'documentation'
+  dependsOn generateAntoraResources
+}
+
+tasks.register('docsZip', Zip) {
+  group = 'distribution'
+  description = 'Packages the Antora site for static hosting.'
+  dependsOn 'antora'
+  archiveBaseName = rootProject.name
+  archiveClassifier = 'docs'
+  from layout.buildDirectory.dir('site')
+}

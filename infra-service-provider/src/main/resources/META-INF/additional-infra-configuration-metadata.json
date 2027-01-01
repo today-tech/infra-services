@@ -1,0 +1,10 @@
+{
+  "properties": [
+    {
+      "name": "infra.service.server.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Whether to enable service provider auto-configuration and start the RPC listener.",
+      "defaultValue": true
+    }
+  ]
+}

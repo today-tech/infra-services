@@ -15,7 +15,7 @@
  */
 
 /**
- *
+ * Codecs for simple values, Protocol Buffers messages, and Java-serializable return values.
  */
 @NullMarked
 package infra.service.api.codec.support;

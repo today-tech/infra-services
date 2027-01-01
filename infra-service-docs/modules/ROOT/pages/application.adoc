@@ -1,0 +1,152 @@
+= 应用接入
+
+下面在两个已有的 TODAY Infrastructure 应用中接入包裹查询。
+两个应用在同一台机器上运行，共用 `:parcel-api` 项目。为便于演示，这里的接口只保留同步的 `label` 方法。
+
+== 管理依赖
+
+三个项目都使用 `cn.infra-tech:infra-service-dependencies` 平台，统一管理 Services 和框架版本。
+如果项目已经管理框架依赖，可以单独导入 `infra-service-bom` 管理 Services 模块。
+以下 Gradle 示例使用 Groovy DSL，仓库需要包含所选版本的工件。
+
+[source,groovy,subs="verbatim,attributes"]
+----
+// parcel-api/build.gradle
+dependencies {
+  implementation platform('cn.infra-tech:infra-service-dependencies:{infra-service-version}')
+  implementation 'cn.infra-tech:infra-context'
+}
+----
+
+[tabs]
+======
+提供端::
++
+[source,groovy,subs="verbatim,attributes"]
+----
+dependencies {
+  implementation platform('cn.infra-tech:infra-service-dependencies:{infra-service-version}')
+  implementation 'cn.infra-tech:infra-starter-application'
+  implementation 'cn.infra-tech:infra-service-starter-provider'
+  implementation project(':parcel-api')
+}
+----
+调用端::
++
+[source,groovy,subs="verbatim,attributes"]
+----
+dependencies {
+  implementation platform('cn.infra-tech:infra-service-dependencies:{infra-service-version}')
+  implementation 'cn.infra-tech:infra-starter-application'
+  implementation 'cn.infra-tech:infra-service-starter-client'
+  implementation project(':parcel-api')
+}
+----
+======
+
+== 共享服务契约
+
+在 `parcel-api` 中定义接口。两端使用同一个接口 JAR，保持方法签名和服务描述一致。
+
+[source,java]
+----
+package example.parcels;
+
+import infra.stereotype.Service;
+
+@Service
+public interface ParcelService {
+
+  String label(int id);
+
+}
+----
+
+在 `parcel-api/src/main/resources/META-INF/service-metadata.properties` 中写入服务描述：
+
+[source,properties]
+----
+service.id=parcels
+service.version=1
+service.interfaces=example.parcels.ParcelService
+----
+
+`DefaultServiceMetadataProvider` 按接口全名查找描述。`service.id` 是服务发现使用的键，`service.version` 是业务服务的版本。
+一个 JAR 包含多个服务接口时，在 `service.interfaces` 中用逗号分隔全名。
+
+TIP: 使用 `cn.infra-tech.service` 插件的契约项目可以通过 `serviceMetadata` 配置 `serviceId`、`serviceVersion` 和 `serviceDescription`。
+`processResources` 会先调用 `generateServiceMetadata`，扫描接口并生成同一路径的文件。选择一种方式维护服务描述即可。
+
+== 启动提供端
+
+把实现类放在提供端应用的组件扫描范围内，并导入 `example.parcels.ParcelService` 和 `infra.stereotype.Service`。
+
+[source,java]
+----
+@Service
+public class ParcelServiceImpl implements ParcelService {
+
+  @Override
+  public String label(int id) {
+    return "parcel-" + id;
+  }
+
+}
+----
+
+在提供端 `application.yaml` 中设置 TCP 监听地址。启动应用并保持进程运行，确认日志出现 `Service provider server started on port: 9000`。
+
+[configprops,yaml]
+----
+infra:
+  service:
+    server:
+      bind-address: 127.0.0.1
+      port: 9000
+----
+
+== 从调用端查询
+
+在调用端配置 xref:discovery.adoc[静态发现]。`instances` 下的 `parcels` 必须与 `service.id` 相同。
+
+[configprops,yaml]
+----
+infra:
+  service:
+    discovery:
+      simple:
+        instances:
+          parcels:
+            - host: 127.0.0.1
+              port: 9000
+----
+
+在调用端 Bean 的构造器中注入接口。客户端为带有 `@Service` 的接口提供代理。
+调用 `lookup(7)` 应返回 `parcel-7`。同步调用会等待响应，请从允许阻塞的业务线程调用。
+
+[source,java]
+----
+import example.parcels.ParcelService;
+import infra.stereotype.Component;
+
+@Component
+public class ParcelLookup {
+
+  private final ParcelService parcels;
+
+  public ParcelLookup(ParcelService parcels) {
+    this.parcels = parcels;
+  }
+
+  public String lookup(int id) {
+    return parcels.label(id);
+  }
+
+}
+----
+
+== 排查连接问题
+
+* 遇到 `metadata not found`，检查契约 JAR 是否包含 `META-INF/service-metadata.properties`，其中的接口名是否与 Java 包名一致。
+* 查不到实例，核对 `service.id`、静态地址的键和 `infra.service.discovery.enabled`。禁用发现也会关闭默认客户端自动配置。
+* 连接被拒绝，检查提供端实际监听的主机和端口。`127.0.0.1` 只适合同机测试。跨主机部署时可使用 xref:etcd.adoc[etcd 注册与发现] 发布可达地址。

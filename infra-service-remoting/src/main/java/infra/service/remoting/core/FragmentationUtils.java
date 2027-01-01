@@ -30,7 +30,7 @@ import io.netty.buffer.ByteBufAllocator;
 import io.netty.buffer.Unpooled;
 import io.netty.util.IllegalReferenceCountException;
 
-class FragmentationUtils {
+final class FragmentationUtils {
 
   static final int MIN_MTU_SIZE = 64;
 
@@ -46,6 +46,9 @@ class FragmentationUtils {
   static final int FRAME_OFFSET_WITH_METADATA_AND_INITIAL_REQUEST_N = // 16 bytes in total
           FRAME_OFFSET_WITH_METADATA
                   + Integer.BYTES; // includes extra space for initialRequestN bytes size
+
+  private FragmentationUtils() {
+  }
 
   static boolean isFragmentable(int mtu, ByteBuf data, @Nullable ByteBuf metadata, boolean hasInitialRequestN) {
     if (mtu == 0) {

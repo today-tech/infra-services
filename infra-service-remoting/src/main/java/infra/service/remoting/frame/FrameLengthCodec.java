@@ -23,7 +23,7 @@ import io.netty.buffer.ByteBufAllocator;
  * Some transports like TCP aren't framed, and require a length. This is used by Connections
  * for transports that need to send length
  */
-public class FrameLengthCodec {
+public final class FrameLengthCodec {
 
   public static final int FRAME_LENGTH_MASK = 0xFFFFFF;
   public static final int FRAME_LENGTH_SIZE = 3;

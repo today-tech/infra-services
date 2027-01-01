@@ -117,12 +117,12 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
     return resizeThreshold;
   }
 
-  /** {@inheritDoc} */
+  @Override
   public int size() {
     return size;
   }
 
-  /** {@inheritDoc} */
+  @Override
   public boolean isEmpty() {
     return size == 0;
   }
@@ -258,7 +258,7 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
     return found;
   }
 
-  /** {@inheritDoc} */
+  @Override
   public void clear() {
     if (size > 0) {
       Arrays.fill(entries, missingValue);
@@ -296,35 +296,35 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
 
   // ---------------- Boxed Versions Below ----------------
 
-  /** {@inheritDoc} */
+  @Override
   @Nullable
   public Long get(final Object key) {
     return valOrNull(get((int) key));
   }
 
-  /** {@inheritDoc} */
+  @Override
   public Long put(final Integer key, final Long value) {
     return valOrNull(put((int) key, (long) value));
   }
 
-  /** {@inheritDoc} */
+  @Override
   public boolean containsKey(final Object key) {
     return containsKey((int) key);
   }
 
-  /** {@inheritDoc} */
+  @Override
   public boolean containsValue(final Object value) {
     return containsValue((long) value);
   }
 
-  /** {@inheritDoc} */
+  @Override
   public void putAll(final Map<? extends Integer, ? extends Long> map) {
     for (final Map.Entry<? extends Integer, ? extends Long> entry : map.entrySet()) {
       put(entry.getKey(), entry.getValue());
     }
   }
 
-  /** {@inheritDoc} */
+  @Override
   public KeySet keySet() {
     if (null == keySet) {
       keySet = new KeySet();
@@ -333,7 +333,7 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
     return keySet;
   }
 
-  /** {@inheritDoc} */
+  @Override
   public ValueCollection values() {
     if (null == values) {
       values = new ValueCollection();
@@ -342,7 +342,7 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
     return values;
   }
 
-  /** {@inheritDoc} */
+  @Override
   public EntrySet entrySet() {
     if (null == entrySet) {
       entrySet = new EntrySet();
@@ -351,7 +351,7 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
     return entrySet;
   }
 
-  /** {@inheritDoc} */
+  @Override
   @Nullable
   public Long remove(final Object key) {
     return valOrNull(remove((int) key));
@@ -451,7 +451,7 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
     return max;
   }
 
-  /** {@inheritDoc} */
+  @Override
   public String toString() {
     if (isEmpty()) {
       return "{}";
@@ -507,7 +507,7 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
     return true;
   }
 
-  /** {@inheritDoc} */
+  @Override
   public boolean equals(final Object o) {
     if (this == o) {
       return true;
@@ -522,6 +522,7 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
     return size == that.size() && entrySet().equals(that.entrySet());
   }
 
+  @Override
   public int hashCode() {
     return entrySet().hashCode();
   }
@@ -545,6 +546,23 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
   @Nullable
   private Long valOrNull(final long value) {
     return value == missingValue ? null : value;
+  }
+
+  private static int evenHash(final int value, final int mask) {
+    final int hash = (value << 1) - (value << 8);
+
+    return hash & mask;
+  }
+
+  private static void validateLoadFactor(final float loadFactor) {
+    if (loadFactor < 0.1f || loadFactor > 0.9f) {
+      throw new IllegalArgumentException(
+              "load factor must be in the range of 0.1 to 0.9: " + loadFactor);
+    }
+  }
+
+  private static int findNextPositivePowerOfTwo(final int value) {
+    return 1 << (Integer.SIZE - Integer.numberOfLeadingZeros(value - 1));
   }
 
   // ---------------- Utility Classes ----------------
@@ -761,12 +779,12 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
       return new MapEntry(getIntKey(), getLongValue());
     }
 
-    /** {@inheritDoc} */
+    @Override
     public int hashCode() {
       return Integer.hashCode(getIntKey()) ^ Long.hashCode(getLongValue());
     }
 
-    /** {@inheritDoc} */
+    @Override
     public boolean equals(final Object o) {
       if (this == o) {
         return true;
@@ -835,7 +853,7 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
     private static final long serialVersionUID = -7645453993079742625L;
     private final KeyIterator keyIterator = shouldAvoidAllocation ? new KeyIterator() : null;
 
-    /** {@inheritDoc} */
+    @Override
     public KeyIterator iterator() {
       KeyIterator keyIterator = this.keyIterator;
       if (null == keyIterator) {
@@ -847,22 +865,22 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
       return keyIterator;
     }
 
-    /** {@inheritDoc} */
+    @Override
     public int size() {
       return Int2LongHashMap.this.size();
     }
 
-    /** {@inheritDoc} */
+    @Override
     public boolean isEmpty() {
       return Int2LongHashMap.this.isEmpty();
     }
 
-    /** {@inheritDoc} */
+    @Override
     public void clear() {
       Int2LongHashMap.this.clear();
     }
 
-    /** {@inheritDoc} */
+    @Override
     public boolean contains(final Object o) {
       return contains((int) o);
     }
@@ -883,7 +901,7 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
     private static final long serialVersionUID = -8925598924781601919L;
     private final ValueIterator valueIterator = shouldAvoidAllocation ? new ValueIterator() : null;
 
-    /** {@inheritDoc} */
+    @Override
     public ValueIterator iterator() {
       ValueIterator valueIterator = this.valueIterator;
       if (null == valueIterator) {
@@ -895,12 +913,12 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
       return valueIterator;
     }
 
-    /** {@inheritDoc} */
+    @Override
     public int size() {
       return Int2LongHashMap.this.size();
     }
 
-    /** {@inheritDoc} */
+    @Override
     public boolean contains(final Object o) {
       return contains((long) o);
     }
@@ -922,7 +940,7 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
     private static final long serialVersionUID = 63641283589916174L;
     private final EntryIterator entryIterator = shouldAvoidAllocation ? new EntryIterator() : null;
 
-    /** {@inheritDoc} */
+    @Override
     public EntryIterator iterator() {
       EntryIterator entryIterator = this.entryIterator;
       if (null == entryIterator) {
@@ -934,22 +952,22 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
       return entryIterator;
     }
 
-    /** {@inheritDoc} */
+    @Override
     public int size() {
       return Int2LongHashMap.this.size();
     }
 
-    /** {@inheritDoc} */
+    @Override
     public boolean isEmpty() {
       return Int2LongHashMap.this.isEmpty();
     }
 
-    /** {@inheritDoc} */
+    @Override
     public void clear() {
       Int2LongHashMap.this.clear();
     }
 
-    /** {@inheritDoc} */
+    @Override
     public boolean contains(final Object o) {
       if (!(o instanceof Entry)) {
         return false;
@@ -960,12 +978,12 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
       return value != null && value.equals(entry.getValue());
     }
 
-    /** {@inheritDoc} */
+    @Override
     public Object[] toArray() {
       return toArray(new Object[size()]);
     }
 
-    /** {@inheritDoc} */
+    @Override
     @SuppressWarnings("unchecked")
     public <T> T[] toArray(final T[] a) {
       final T[] array =
@@ -987,22 +1005,5 @@ class Int2LongHashMap implements Map<Integer, Long>, Serializable {
 
       return array;
     }
-  }
-
-  private static int evenHash(final int value, final int mask) {
-    final int hash = (value << 1) - (value << 8);
-
-    return hash & mask;
-  }
-
-  private static void validateLoadFactor(final float loadFactor) {
-    if (loadFactor < 0.1f || loadFactor > 0.9f) {
-      throw new IllegalArgumentException(
-              "load factor must be in the range of 0.1 to 0.9: " + loadFactor);
-    }
-  }
-
-  private static int findNextPositivePowerOfTwo(final int value) {
-    return 1 << (Integer.SIZE - Integer.numberOfLeadingZeros(value - 1));
   }
 }

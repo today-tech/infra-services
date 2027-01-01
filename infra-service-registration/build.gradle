@@ -7,7 +7,9 @@ dependencies {
   api 'cn.infra-tech:infra-core'
   api 'cn.infra-tech:infra-context'
 
+  optional 'cn.infra-tech:infra-app'
 
   annotationProcessor 'cn.infra-tech:infra-configuration-processor'
 
+  testImplementation 'cn.infra-tech:infra-app'
 }

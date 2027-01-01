@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * Configuration properties for resuming remoting sessions after a connection loss.
+ */
 @NullMarked
 package infra.service.api.config;
 

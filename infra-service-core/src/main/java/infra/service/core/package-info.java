@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+/**
+ * Service instance and registration types shared by discovery clients and service registries.
+ */
 @NullMarked
 package infra.service.core;
 

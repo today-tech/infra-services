@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+    "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<suppressions>
+
+  <!-- Generated sources and vendored JCTools queues -->
+  <suppress files="[\\/]build[\\/]generated[\\/]sources[\\/]" checks=".*" />
+  <suppress files="[\\/]src[\\/]main[\\/]java[\\/]infra[\\/]service[\\/]remoting[\\/]internal[\\/]jctools[\\/]" checks=".*" />
+
+  <!-- Tests and test fixtures -->
+  <suppress files="[\\/]src[\\/]test[\\/]" checks=".*" />
+  <suppress files="[\\/]src[\\/]testFixtures[\\/]java[\\/]"
+      checks="JavadocPackage|AnnotationLocation|AnnotationUseStyle|AtclauseOrder|AvoidNestedBlocks|FinalClass|HideUtilityClassConstructor|InnerTypeLast|MultipleVariableDeclarations|OneTopLevelClass|OuterTypeFilename" />
+  <suppress files="[\\/]src[\\/]testFixtures[\\/]java[\\/]" id="toLowerCaseWithoutLocale" />
+  <suppress files="[\\/]src[\\/]testFixtures[\\/]java[\\/]" id="toUpperCaseWithoutLocale" />
+  <suppress files="[\\/]src[\\/]testFixtures[\\/]java[\\/]" id="systemOutErrPrint" />
+  <suppress files="[\\/]src[\\/]testFixtures[\\/]java[\\/]" id="bannedJUnitJupiterImports" />
+
+  <!-- Configuration and application entry points -->
+  <suppress files=".+(Configuration|Application)\.java$" checks="HideUtilityClassConstructor|FinalClass" />
+
+</suppressions>

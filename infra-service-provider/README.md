@@ -1,5 +1,9 @@
 # 服务端调用
 
+`infra.service.server.enabled` 控制服务端自动配置，默认为 `true`。之前通过 `infra.service.discovery.enabled=false` 同时关闭服务端的应用，需改为显式设置 `infra.service.server.enabled=false`。提供端可以独立关闭发现并使用 [etcd 注册](../infra-integration/etcd/infra-service-registration-etcd/README.md)。
+
+`ServiceProviderServer.getBoundAddress()` 在默认 TCP 监听成功后返回实际地址和端口，支持将 `infra.service.server.port` 设置为 `0`。自定义传输可以通过 `ServerTransportFactory.getBoundAddress` 提供地址。自动注册在监听成功后启动，停机时先注销再关闭监听。
+
 request-response 调用流程将请求解码、方法解析、服务执行和响应编码分开：
 
 ```text

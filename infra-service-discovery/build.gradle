@@ -6,6 +6,8 @@ dependencies {
   implementation 'cn.infra-tech:infra-beans'
   implementation 'cn.infra-tech:infra-context'
 
+  annotationProcessor 'cn.infra-tech:infra-configuration-processor'
+
   testImplementation 'cn.infra-tech:infra-test'
   testImplementation 'cn.infra-tech:infra-app'
 //  testImplementation project(":infra-service-samples:infra-service-samples-tests:infra-service-sample-user-api")

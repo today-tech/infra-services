@@ -14,6 +14,10 @@
  * limitations under the License.
  */
 
+/**
+ * Server-side request decoding, service method resolution, invocation interception,
+ * and response encoding.
+ */
 @NullMarked
 package infra.service.provider;
 

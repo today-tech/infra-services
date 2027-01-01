@@ -1,0 +1,14 @@
+name: services
+version: true
+title: TODAY INFRA Services
+nav:
+  - modules/ROOT/nav-root.adoc
+ext:
+  collector:
+    scan: ./build/generated-antora-resources
+asciidoc:
+  attributes:
+    attribute-missing: warn
+    table-stripes: odd
+    today-framework-docs: https://today-infra.cn/docs/
+    services-github: https://github.com/today-tech/infra-services

@@ -30,7 +30,7 @@ import infra.service.remoting.transport.ClientTransport;
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
  * @see RemotingClient#forLoadBalance(ChannelConnector, Publisher)
  */
-public class LoadBalanceTarget {
+public final class LoadBalanceTarget {
 
   private final String key;
 

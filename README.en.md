@@ -2,13 +2,18 @@
 
 [简体中文](README.md) | English
 
-TODAY INFRA Services is a Java distributed service framework based on TODAY INFRA. It serves both service providers and callers, providing service exposure, remote invocation, streaming interaction, service registration, and service discovery.
+[TODAY INFRA Services](https://github.com/today-tech/infra-services) is a Java distributed service framework based on [TODAY INFRA](https://today-infra.cn/). It serves both service providers and callers, providing service exposure, remote invocation, streaming interaction, service registration, and service discovery.
 
 The current plan is to first complete the foundational distributed service runtime: applications can declare, expose, and call services, then locate available instances through registration and discovery. Configuration management, gateways, resilience, observability, and security will be added in later phases after the runtime foundation is stable.
 
 ![Java17](https://img.shields.io/badge/JDK-17+-success.svg)
 [![Apache License 2.0](https://img.shields.io/github/license/today-tech/infra-services?color=blue)](./LICENSE)
 [![Author](https://img.shields.io/badge/Author-TODAY-blue.svg)](https://github.com/TAKETODAY)
+
+## Reference manual
+
+The Chinese reference manual covers [your first RPC](infra-service-docs/modules/ROOT/pages/getting-started.adoc) and [setting up a client and provider](infra-service-docs/modules/ROOT/pages/application.adoc).
+Run `./gradlew :infra-service-docs:antora` from the repository root and open `infra-service-docs/build/site/index.html`. See the [documentation module](infra-service-docs/README.md) for authoring, verification, and packaging instructions.
 
 ## Product Positioning
 
@@ -20,7 +25,7 @@ TODAY INFRA
     └── Distributed service runtime and service collaboration capabilities
 ```
 
-TODAY Infrastructure provides application startup, dependency injection, Web, and data access capabilities. TODAY INFRA Services provides service collaboration between applications. It does not replace business applications and does not require applications to use a particular registry or deployment platform.
+[TODAY Infrastructure](https://github.com/today-tech/today-infrastructure) provides application startup, dependency injection, Web, and data access capabilities. TODAY INFRA Services provides service collaboration between applications. It does not replace business applications and does not require applications to use a particular registry or deployment platform.
 
 ## Initial Goals
 
@@ -184,14 +189,14 @@ Acceptance criteria:
 
 Planned integrations:
 
-- Nacos, Consul, etcd, and other registries;
+- Nacos, Consul, and other registries;
 - Kubernetes Service and Service Mesh;
 - Kafka, RocketMQ, and other messaging and event systems;
 - Distributed tasks, workflows, and transaction extensions;
 - Testcontainers, integration testing, and local multi-service development tools;
 - Protocol interoperability with languages other than Java.
 
-Each external system uses an independent adapter module. Third-party clients are not placed directly into the core service modules. An adapter enters the official BOM only after it has a real use case and end-to-end tests.
+Third-party integrations live under `infra-integration/<system>/`, with separate modules for discovery, registration, dynamic configuration, and other capabilities. Each integration manages its third-party client dependencies. Add an adapter to the build once it has a real use case and end-to-end tests. Gradle automatically includes it in `infra-service-bom`.
 
 ## Module Plan
 
@@ -201,6 +206,7 @@ The repository and Gradle root project are named `infra-services`. Subprojects a
 TODAY INFRA Services
 ├── infra-service-bom
 ├── infra-service-dependencies
+├── infra-service-docs
 ├── infra-service-core
 ├── infra-service-api
 ├── infra-service-client
@@ -213,8 +219,14 @@ TODAY INFRA Services
 ├── infra-service-remoting-micrometer
 ├── infra-service-dynamic-config
 ├── infra-service-gateway
-├── infra-service-starter-client
-├── infra-service-starter-provider
+├── infra-integration
+│   └── etcd
+│       ├── infra-service-etcd
+│       ├── infra-service-discovery-etcd
+│       └── infra-service-registration-etcd
+├── infra-starter
+│   ├── infra-service-starter-client
+│   └── infra-service-starter-provider
 ├── infra-service-gradle-plugin
 └── infra-service-samples
 ```
@@ -224,11 +236,15 @@ Module responsibilities remain explicit:
 - `infra-service-api` contains invocation contracts, results, Metadata, and shared encoding contracts;
 - `infra-service-client` handles caller-side proxies, requests, and invocation results;
 - `infra-service-provider` handles service exposure, method execution, and responses;
-- `infra-service-discovery` only locates instances;
+- [`infra-service-discovery`](infra-service-discovery/README.md) looks up instances in priority order or combines instances from explicitly grouped discovery sources;
+- [`infra-service-discovery-etcd`](infra-integration/etcd/infra-service-discovery-etcd/README.md) reads services and instances from etcd v3 and works alongside static discovery;
 - `infra-service-registration` only registers instances and manages their lifecycle;
+- [`infra-service-registration-etcd`](infra-integration/etcd/infra-service-registration-etcd/README.md) registers instances after the provider binds, renews leases, and withdraws instances on shutdown;
 - `infra-service-remoting` only handles transport protocols, connections, and frames;
 - `infra-service-starter-*` only aggregates dependencies for application roles and does not duplicate auto-configuration or business implementations;
 - Registry, configuration, gateway, and other third-party integrations use independent adapter modules.
+
+Run `./gradlew :infra-service-samples:build` from the repository root to build all samples against the local Services projects. The samples are excluded from `infra-service-bom`, `publish`, and `publishToMavenLocal`.
 
 ## Application Integration
 

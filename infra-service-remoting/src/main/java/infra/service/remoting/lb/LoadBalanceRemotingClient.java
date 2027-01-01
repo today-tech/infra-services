@@ -33,7 +33,7 @@ import reactor.core.publisher.Mono;
  * An implementation of {@link RemotingClient} backed by a pool of {@code Channel} instances and
  * using a {@link LoadBalanceStrategy} to select the {@code Channel} to use for a given request.
  */
-public class LoadBalanceRemotingClient implements RemotingClient {
+public final class LoadBalanceRemotingClient implements RemotingClient {
 
   private final ChannelPool channelPool;
 

@@ -22,7 +22,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import io.netty.buffer.Unpooled;
 
-class FrameBodyCodec {
+final class FrameBodyCodec {
   public static final int FRAME_LENGTH_MASK = 0xFFFFFF;
 
   private FrameBodyCodec() {

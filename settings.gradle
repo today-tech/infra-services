@@ -26,6 +26,7 @@ rootProject.name = 'infra-services'
 
 include 'infra-service-bom'
 include 'infra-service-dependencies'
+include 'infra-service-docs'
 
 include 'infra-service-core'
 include 'infra-service-gateway'
@@ -45,7 +46,35 @@ include 'infra-service-remoting-transport-tcp'
 include 'infra-service-remoting-transport-local'
 include 'infra-service-remoting-transport-websocket'
 
+include 'infra-service-build:infra-service-code-coverage'
 include 'infra-service-build:infra-service-gradle-plugin'
 
-include 'infra-service-starter-client'
-include 'infra-service-starter-provider'
+include 'infra-service-samples:infra-service-sample-petclinic'
+include 'infra-service-samples:infra-service-sample-registry-api'
+include 'infra-service-samples:infra-service-sample-registry-server'
+include 'infra-service-samples:infra-service-sample-registry-discovery'
+include 'infra-service-samples:infra-service-sample-registry-registration'
+include 'infra-service-samples:infra-service-samples-tests:infra-service-sample-registry-app'
+include 'infra-service-samples:infra-service-samples-tests:infra-service-sample-user-api'
+include 'infra-service-samples:infra-service-samples-tests:infra-service-sample-user-consumer'
+include 'infra-service-samples:infra-service-samples-tests:infra-service-sample-user-provider'
+
+include 'infra-starter'
+file("${rootDir}/infra-starter").eachDirMatch(~/infra-service-starter-.+/) {
+  include "infra-starter:${it.name}"
+}
+
+// Group adapters by external system on disk while keeping their Gradle paths flat.
+file('infra-integration').eachDir { system ->
+  system.eachDirMatch(~/infra-service-.+/) { module ->
+    if (new File(module, 'build.gradle').isFile()) {
+      def path = ":${module.name}"
+      def existing = findProject(path)
+      if (existing != null) {
+        throw new GradleException("Duplicate project ${path}: ${existing.projectDir} and ${module}")
+      }
+      include module.name
+      project(path).projectDir = module
+    }
+  }
+}

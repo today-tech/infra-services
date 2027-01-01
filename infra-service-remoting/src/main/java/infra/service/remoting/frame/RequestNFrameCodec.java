@@ -19,8 +19,10 @@ package infra.service.remoting.frame;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 
-public class RequestNFrameCodec {
-  private RequestNFrameCodec() { }
+public final class RequestNFrameCodec {
+
+  private RequestNFrameCodec() {
+  }
 
   public static ByteBuf encode(
           final ByteBufAllocator allocator, final int streamId, long requestN) {

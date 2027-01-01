@@ -3,9 +3,9 @@ if (isReleaseVersion) {
   apply plugin: "signing"
 
   signing {
-    def signingKey = findProperty("signing.key")
-    def signingKeyId = findProperty("signing.keyId")
-    def signingPassword = findProperty("signing.password")
+    def signingKey = findProperty("signingKey") ?: findProperty("signing.key")
+    def signingKeyId = findProperty("signingKeyId") ?: findProperty("signing.keyId")
+    def signingPassword = findProperty("signingPassword") ?: findProperty("signing.password")
     useInMemoryPgpKeys(signingKeyId, signingKey, signingPassword)
 
     sign(publishing.publications)

@@ -2,13 +2,18 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-TODAY INFRA Services 是基于 TODAY INFRA 的 Java 分布式服务框架，面向服务提供方与调用方，提供服务暴露、远程调用、流式交互，以及服务注册与发现。
+[TODAY INFRA Services](https://github.com/today-tech/infra-services) 是基于 [TODAY INFRA](https://today-infra.cn) 的 Java 分布式服务框架，面向服务提供方与调用方，提供服务暴露、远程调用、流式交互，以及服务注册与发现。
 
 当前规划先完成分布式服务的基础运行时：让应用可以声明服务、暴露服务、调用远程服务，并通过注册与发现找到可用实例。配置中心、网关、容错治理、可观测性和安全能力在基础运行时稳定后分阶段加入。
 
 ![Java17](https://img.shields.io/badge/JDK-17+-success.svg)
 [![Apache License 2.0](https://img.shields.io/github/license/today-tech/infra-services?color=blue)](./LICENSE)
 [![Author](https://img.shields.io/badge/Author-TODAY-blue.svg)](https://github.com/TAKETODAY)
+
+## 参考手册
+
+从[快速入门](infra-service-docs/modules/ROOT/pages/getting-started.adoc)运行第一个 RPC 示例，或按[应用接入](infra-service-docs/modules/ROOT/pages/application.adoc)配置调用端和提供端。
+在仓库根目录运行 `./gradlew :infra-service-docs:antora`，打开 `infra-service-docs/build/site/index.html` 阅读完整手册。编写、验证与打包方式见[文档模块](infra-service-docs/README.md)。
 
 ## 产品定位
 
@@ -20,7 +25,7 @@ TODAY INFRA
     └── 分布式服务运行时与服务协作基础能力
 ```
 
-TODAY Infrastructure 负责应用启动、依赖注入、Web 和数据访问等基础能力。TODAY INFRA Services 负责应用之间的服务协作，不替代业务应用本身，也不要求应用采用固定的注册中心或部署平台。
+[TODAY Infrastructure](https://github.com/today-tech/today-infrastructure) 负责应用启动、依赖注入、Web 和数据访问等基础能力。TODAY INFRA Services 负责应用之间的服务协作，不替代业务应用本身，也不要求应用采用固定的注册中心或部署平台。
 
 英文描述：
 
@@ -188,14 +193,14 @@ TODAY Infrastructure 负责应用启动、依赖注入、Web 和数据访问等�
 
 计划适配：
 
-- Nacos、Consul、etcd 或其他注册中心；
+- Nacos、Consul 等注册中心；
 - Kubernetes Service 和 Service Mesh；
 - Kafka、RocketMQ 等消息与事件系统；
 - 分布式任务、工作流和事务扩展；
 - Testcontainers、集成测试和本地多服务运行工具；
 - Java 以外语言的协议互操作。
 
-每个外部系统使用独立 Adapter 模块，不把第三方客户端直接塞入核心服务模块。适配模块只有在有真实使用场景和端到端测试后才进入正式 BOM。
+第三方集成放在 `infra-integration/<系统名>/` 下，按服务发现、注册、动态配置等能力拆分模块。各模块自行管理第三方客户端依赖。适配模块应在具备真实使用场景和端到端测试后加入构建，Gradle 会自动将其纳入 `infra-service-bom`。详见[第三方集成目录](src/docs/infra-services-design.md#第三方集成目录)。
 
 ## 模块规划
 
@@ -205,6 +210,7 @@ TODAY Infrastructure 负责应用启动、依赖注入、Web 和数据访问等�
 TODAY INFRA Services
 ├── infra-service-bom
 ├── infra-service-dependencies
+├── infra-service-docs
 ├── infra-service-core
 ├── infra-service-api
 ├── infra-service-client
@@ -218,8 +224,14 @@ TODAY INFRA Services
 ├── infra-service-remoting-micrometer
 ├── infra-service-dynamic-config
 ├── infra-service-gateway
-├── infra-service-starter-client
-├── infra-service-starter-provider
+├── infra-integration
+│   └── etcd
+│       ├── infra-service-etcd
+│       ├── infra-service-discovery-etcd
+│       └── infra-service-registration-etcd
+├── infra-starter
+│   ├── infra-service-starter-client
+│   └── infra-service-starter-provider
 ├── infra-service-gradle-plugin
 └── infra-service-samples
 ```
@@ -230,11 +242,15 @@ TODAY INFRA Services
 - `infra-service-client` 只处理调用方代理、请求和调用结果；
 - `infra-service-provider` 只处理服务暴露、方法执行和响应；
 - [`infra-service-micrometer`](infra-service-micrometer/README.md) 为 RPC 方法调用记录指标并传播追踪上下文；
-- `infra-service-discovery` 只负责查找实例；
+- [`infra-service-discovery`](infra-service-discovery/README.md) 支持按优先级查找实例，也可以显式合并多个发现来源的实例；
+- [`infra-service-discovery-etcd`](infra-integration/etcd/infra-service-discovery-etcd/README.md) 从 etcd v3 读取服务和实例，支持与静态发现组合；
 - `infra-service-registration` 只负责登记实例及其生命周期；
+- [`infra-service-registration-etcd`](infra-integration/etcd/infra-service-registration-etcd/README.md) 在服务监听成功后注册实例、维持租约，停机时注销；
 - `infra-service-remoting` 只负责传输协议、连接和帧；
 - `infra-service-starter-*` 只聚合应用角色需要的依赖，不复制自动配置和业务实现；
 - 注册中心、配置中心、网关和其他第三方集成使用独立 Adapter 模块。
+
+在仓库根目录运行 `./gradlew :infra-service-samples:build` 可构建全部示例。示例直接依赖仓库内的 Services 模块，不加入 `infra-service-bom`，也不会随 `publish` 或 `publishToMavenLocal` 发布。
 
 ## 应用接入方式
 

@@ -1,0 +1,50 @@
+name: Codecov
+
+on:
+  push:
+    paths-ignore: &ignored-paths
+      - 'infra-service-samples/**'
+      - '**/README.md'
+      - '**/README.en.md'
+      - 'CHANGELOG.md'
+      - 'CONTRIBUTING.md'
+      - 'AGENTS.md'
+      - 'infra-service-docs/**'
+      - 'src/docs/**'
+      - '.run/**'
+      - '.idea/**'
+      - '.gitignore'
+      - '.editorconfig'
+    branches: [ master ]
+
+  pull_request:
+    paths-ignore: *ignored-paths
+    branches: [ master, 'dev/**', 'fix/**', 'feat/**', 'feature/**' ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  code-coverage:
+    if: github.repository_owner == 'today-tech'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout project sources
+        uses: actions/checkout@v7
+
+      - name: Set Up Java and Gradle
+        uses: ./.github/actions/setup-java-gradle
+
+      - name: Test Coverage
+        run: ./gradlew -DCI=true -Pcode-coverage --no-daemon --no-parallel testCodeCoverageReport --scan --stacktrace
+
+      - name: Report coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          files: 'infra-service-build/infra-service-code-coverage/build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.xml'
+          token: ${{ secrets.CODECOV_TOKEN }}

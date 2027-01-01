@@ -54,6 +54,16 @@ class SimpleDiscoveryClientTests {
   }
 
   @Test
+  void localLookupsAreAlreadyComplete() {
+    var instances = simpleDiscoveryClient.instances("service1");
+    then(instances.isSuccess()).isTrue();
+    then(instances.getNow()).isEqualTo(simpleDiscoveryClient.getInstances("service1"));
+    then(simpleDiscoveryClient.instances("missing").getNow()).isEmpty();
+    then(simpleDiscoveryClient.services().getNow()).containsExactly("service1");
+    then(simpleDiscoveryClient.probe().isSuccess()).isTrue();
+  }
+
+  @Test
   void shouldBeAbleToRetrieveServiceDetailsByName() {
     List<ServiceInstance> instances = this.simpleDiscoveryClient.getInstances("service1");
     then(instances.size()).isEqualTo(3);

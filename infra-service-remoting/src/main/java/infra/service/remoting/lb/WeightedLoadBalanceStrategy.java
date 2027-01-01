@@ -37,7 +37,7 @@ import infra.service.remoting.core.ChannelConnector;
  * Faster and more Robust</a>
  * @see WeightedStatsRequestInterceptor
  */
-public class WeightedLoadBalanceStrategy implements ClientLoadBalanceStrategy {
+public final class WeightedLoadBalanceStrategy implements ClientLoadBalanceStrategy {
 
   private static final double EXP_FACTOR = 4.0;
 
@@ -65,10 +65,8 @@ public class WeightedLoadBalanceStrategy implements ClientLoadBalanceStrategy {
     Channel weightedChannel;
     final var weightedStatsResolver = this.weightedStatsResolver;
     switch (size) {
-      case 1:
-        weightedChannel = channels.get(0);
-        break;
-      case 2: {
+      case 1 -> weightedChannel = channels.get(0);
+      case 2 -> {
         Channel rsc1 = channels.get(0);
         Channel rsc2 = channels.get(1);
 
@@ -81,8 +79,7 @@ public class WeightedLoadBalanceStrategy implements ClientLoadBalanceStrategy {
           weightedChannel = rsc1;
         }
       }
-      break;
-      default: {
+      default -> {
         Channel rsc1 = null;
         Channel rsc2 = null;
 
@@ -173,7 +170,7 @@ public class WeightedLoadBalanceStrategy implements ClientLoadBalanceStrategy {
   /**
    * Builder for {@link WeightedLoadBalanceStrategy}.
    */
-  public static class Builder {
+  public static final class Builder {
 
     private int maxPairSelectionAttempts = 5;
 
@@ -223,7 +220,7 @@ public class WeightedLoadBalanceStrategy implements ClientLoadBalanceStrategy {
     }
   }
 
-  private static class DefaultWeightedStatsResolver implements Function<Channel, WeightedStats> {
+  private static final class DefaultWeightedStatsResolver implements Function<Channel, WeightedStats> {
 
     final ConcurrentHashMap<Channel, WeightedStats> statsMap = new ConcurrentHashMap<>();
 

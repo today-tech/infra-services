@@ -21,9 +21,9 @@ import org.jspecify.annotations.Nullable;
 import infra.beans.factory.annotation.DisableDependencyInjection;
 import infra.service.registration.AutoServiceRegistration;
 import infra.service.registration.AutoServiceRegistrationProperties;
+import infra.service.registration.annotation.ConditionalOnRegistrationEnabled;
 import infra.context.annotation.Configuration;
 import infra.context.annotation.Import;
-import infra.context.condition.ConditionalOnProperty;
 
 /**
  * @author Spencer Gibb
@@ -31,8 +31,8 @@ import infra.context.condition.ConditionalOnProperty;
  */
 @DisableDependencyInjection
 @Configuration(proxyBeanMethods = false)
-@Import(AutoServiceRegistrationConfiguration.class)
-@ConditionalOnProperty(value = "infra.service.registration.enabled", matchIfMissing = true)
+@Import({ AutoServiceRegistrationConfiguration.class, InetServiceConfiguration.class })
+@ConditionalOnRegistrationEnabled
 public class AutoServiceRegistrationAutoConfiguration {
 
   public AutoServiceRegistrationAutoConfiguration(@Nullable AutoServiceRegistration autoRegistration, AutoServiceRegistrationProperties properties) {

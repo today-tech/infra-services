@@ -1,0 +1,20 @@
+name: Set Up Java and Gradle
+description: Set up Java 25 and Gradle for the project
+inputs:
+  test-java-version:
+    description: 'Additional JDK for running the test suite'
+    required: false
+    default: '25'
+runs:
+  using: composite
+  steps:
+    - name: Set Up Java
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: liberica
+        java-version: |
+          ${{ inputs.test-java-version != '25' && inputs.test-java-version || '' }}
+          25
+
+    - name: Set Up Gradle
+      uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0

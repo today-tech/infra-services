@@ -17,12 +17,12 @@
 package infra.service.samples.registry.simple.annotation.config;
 
 import infra.beans.factory.ObjectProvider;
-import infra.service.discovery.annotation.ConditionalOnDiscoveryEnabled;
-import infra.service.core.net.InetProperties;
+import infra.context.condition.ConditionalOnBean;
 import infra.service.core.net.InetService;
 import infra.service.provider.ServiceServerProperties;
 import infra.service.provider.ServicesProvider;
 import infra.service.registration.RegistrationLifecycle;
+import infra.service.registration.annotation.ConditionalOnRegistrationEnabled;
 import infra.service.samples.registry.simple.HttpRegistration;
 import infra.service.samples.registry.simple.HttpRegistrationFactory;
 import infra.service.samples.registry.simple.SimpleAutoServiceRegistration;
@@ -32,15 +32,14 @@ import infra.service.samples.registry.simple.api.SimpleHttpServiceRegistryAPI;
 import infra.service.samples.registry.simple.config.SimpleHttpServiceRegistryAPIAutoConfiguration;
 import infra.context.annotation.config.DisableDIAutoConfiguration;
 import infra.context.condition.ConditionalOnMissingBean;
-import infra.context.properties.EnableConfigurationProperties;
 import infra.stereotype.Component;
 
 /**
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
  * @since 1.0 2025/8/23 21:39
  */
-@ConditionalOnDiscoveryEnabled
-@EnableConfigurationProperties({ InetProperties.class })
+@ConditionalOnRegistrationEnabled
+@ConditionalOnBean(SimpleHttpServiceRegistryAPI.class)
 @DisableDIAutoConfiguration(after = SimpleHttpServiceRegistryAPIAutoConfiguration.class)
 public class SimpleHttpServiceRegistryAutoConfiguration {
 
@@ -62,12 +61,6 @@ public class SimpleHttpServiceRegistryAutoConfiguration {
           ObjectProvider<RegistrationLifecycle<HttpRegistration>> registrationLifecycles) {
     return new SimpleAutoServiceRegistration(serviceRegistry, servicesProvider,
             httpRegistrationFactory, properties, registrationLifecycles.orderedList());
-  }
-
-  @Component
-  @ConditionalOnMissingBean
-  public static InetService inetService(InetProperties inetProperties) {
-    return new InetService(inetProperties);
   }
 
   @Component

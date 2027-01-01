@@ -22,7 +22,10 @@ package infra.service.codec.format;
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
  * @since 1.0 2026/1/30 21:08
  */
-public class MessagePackCode {
+public final class MessagePackCode {
+
+  private MessagePackCode() {
+  }
 
   public static boolean isFixInt(byte b) {
     int v = b & 0xFF;

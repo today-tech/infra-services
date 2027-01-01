@@ -23,7 +23,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 import io.netty.buffer.ByteBufUtil;
 
-public class ErrorFrameCodec {
+public final class ErrorFrameCodec {
 
   // defined zero stream id error codes
   public static final int INVALID_SETUP = 0x00000001;
@@ -40,6 +40,9 @@ public class ErrorFrameCodec {
   // defined user-allowed error codes range
   public static final int MIN_USER_ALLOWED_ERROR_CODE = 0x00000301;
   public static final int MAX_USER_ALLOWED_ERROR_CODE = 0xFFFFFFFE;
+
+  private ErrorFrameCodec() {
+  }
 
   public static ByteBuf encode(ByteBufAllocator allocator, int streamId, Throwable t, ByteBuf data) {
     ByteBuf header = FrameHeaderCodec.encode(allocator, streamId, FrameType.ERROR, 0);

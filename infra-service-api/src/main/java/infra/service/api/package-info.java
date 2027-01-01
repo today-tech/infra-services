@@ -14,6 +14,10 @@
  * limitations under the License.
  */
 
+/**
+ * Service and method metadata, request metadata, and invocation result contracts
+ * shared by service clients and providers.
+ */
 @NullMarked
 package infra.service.api;
 

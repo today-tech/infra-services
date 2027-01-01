@@ -16,6 +16,10 @@
 
 package infra.service.provider;
 
+import org.jspecify.annotations.Nullable;
+
+import java.net.InetSocketAddress;
+
 import infra.service.remoting.Closeable;
 import infra.service.remoting.transport.ServerTransport;
 
@@ -41,5 +45,13 @@ public interface ServerTransportFactory<T extends Closeable> {
    * @return a new {@code ServerTransport} instance
    */
   ServerTransport<T> createTransport();
+
+  /**
+   * Return the address actually bound by the started server, or {@code null}
+   * for transports that do not expose a network address.
+   */
+  default @Nullable InetSocketAddress getBoundAddress(T server) {
+    return null;
+  }
 
 }

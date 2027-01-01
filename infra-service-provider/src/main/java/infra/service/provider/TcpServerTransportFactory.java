@@ -16,6 +16,8 @@
 
 package infra.service.provider;
 
+import java.net.InetSocketAddress;
+
 import infra.util.Assert;
 import infra.service.remoting.transport.netty.server.CloseableChannel;
 import infra.service.remoting.transport.netty.server.TcpServerTransport;
@@ -44,6 +46,11 @@ public class TcpServerTransportFactory implements ServerTransportFactory<Closeab
       return TcpServerTransport.create(server, maxFrameLength.toBytesInt());
     }
     return TcpServerTransport.create(TcpServer.create().port(properties.getPort()), maxFrameLength.toBytesInt());
+  }
+
+  @Override
+  public InetSocketAddress getBoundAddress(CloseableChannel server) {
+    return server.address();
   }
 
 }

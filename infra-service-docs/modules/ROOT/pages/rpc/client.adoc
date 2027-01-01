@@ -1,0 +1,55 @@
+= 客户端调用
+
+调用 `ParcelService.label(7)` 会创建一次 RPC。客户端代理先运行方法级拦截器，再通过 `ClientInvocationChannel` 创建底层调用。
+高层代理在完成结果包装后自动启动调用，应用拿到单值 `Mono` 时，远端可能已经开始执行业务。
+
+== 选择拦截位置
+
+[cols="1,2,2",options="header"]
+|===
+|扩展点 |适合处理 |调用约束
+
+|`ClientInterceptor`
+|检查参数、写入 xref:rpc/metadata.adoc[Metadata]、观察方法结果
+|通常只调用一次 `chain.proceed(request)`。直接创建底层调用会跳过这一层。
+
+|`ClientInvocationInterceptor`
+|包装启动、消息收发、半关闭、取消和监听器回调
+|在 `start` 前完成包装，由调用方启动。列表中第一个拦截器位于最外层。
+
+|`ClientInvocationChannel`
+|替换默认 Remoting 执行逻辑
+|通道可以复用，每次 `newInvocation(request)` 都要返回独立且尚未启动的调用。
+|===
+
+== 设置单值调用超时
+
+默认通道的 `request-timeout` 为 `30s`，必须为正数。下面将单值请求的超时改为 3 秒：
+
+[configprops,yaml]
+----
+infra:
+  service:
+    client:
+      request-timeout: 3s
+----
+
+超时后调用方收到 `ServiceTimeoutException`，框架请求取消相关工作。已经写入数据库的记录等业务副作用仍然存在。
+如果系统需要重试，先确认操作可安全重复，或在业务层用幂等键消除重复写入。
+
+== 重复观察与重试
+
+保存 `Mono<String> label = parcels.label(7)` 后，多次订阅 `label` 观察同一次单值调用。
+对 `label` 使用 `retry` 也只会重新观察已有结果。
+需要在每次订阅时重新调用代理时，可在允许重试的查询中使用 `Mono.defer(() -> parcels.label(7))`。
+
+响应流只允许一个数据订阅者。要在 `pending(10)` 收到两项后停止，取消该订阅即可。
+参见 xref:getting-started.adoc[快速入门] 中验证取消事件的测试。
+
+== 直接控制底层调用
+
+`newInvocation` 只创建对象。`ClientInvocation.start(listener, metadata)` 绑定监听器并保存元数据快照，只能调用一次。
+发送前检查 `isReady()`；如果暂时不可写，等 `onReady` 再继续发送。调用 `request(n)` 只增加接收响应的需求。
+
+回调串行执行，线程可能变化。发送和半关闭也应由调用方串行执行。
+`onComplete`、`onError`、`onCancel` 中只有一个会终止调用。双向流收发示例见 xref:rpc/remoting.adoc[]。
